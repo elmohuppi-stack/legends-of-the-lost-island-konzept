@@ -1,0 +1,114 @@
+# LEGENDS OF THE LOST ISLAND
+
+*(Arbeitstitel)*
+
+Ein 3D-Fantasy-Abenteuer für den Browser: freie Erkundung, Dungeons, Kämpfe, Magie und Quests auf der Insel **Eldoria**, mit Figuren im Spielzeug-Look und einer Welt, die auf deine Entscheidungen reagiert.
+
+> Inspiriert von den Mechaniken großer Open-World-RPGs, Erkundungs- und Abenteuerspiele, aber ein eigenständiges Spiel und kein Nachbau.
+
+**Status:** Konzeptphase, noch kein Code.
+
+---
+
+## Dokumentation
+
+| Dokument | Inhalt |
+| --- | --- |
+| [docs/VISION.md](docs/VISION.md) | Leitidee, Designsäulen, Stil, Welt, Nicht-Ziele |
+| [docs/PLAN.md](docs/PLAN.md) | Spielsysteme (Kampf, Magie, Quests, Ausrüstung …) und technische Architektur |
+| [docs/PHASEN.md](docs/PHASEN.md) | Umsetzung in Phasen mit Checklisten und Abnahmekriterien |
+
+## Features (geplant)
+
+- **Third-Person-Abenteuer** auf einer zusammenhängenden Insel mit sechs Regionen
+- **Modulare Spielfiguren:** Kopf, Frisur, Helm, Rüstung, Waffe, Schild, Umhang, alles sichtbar
+- **Action-Kampf:** leichte/schwere Angriffe, Blocken, Parieren, Ausweichen, Bogen
+- **Magie mit Weltwirkung:** Feuer, Eis, Blitz, Heilung, Licht, Wind, Telekinese, auch für Rätsel
+- **Charakterentwicklung durch Nutzung** statt starrer Klassenwahl
+- **Quests mit mehreren Lösungswegen** und Entscheidungen
+- **Dynamische Weltzustände:** befreite Dörfer blühen auf, neue Händler, neue Questgeber
+- **Dungeons** mit Fallen, Schaltern, Geheimgängen und Bossen
+- Später: Begleiter, Angeln, Schmieden, Boot, Schatzkarten, ein eigener kleiner Drache
+
+## Technologie
+
+| Bereich | Wahl |
+| --- | --- |
+| 3D | [Three.js](https://threejs.org) (WebGL 2) |
+| Sprache | JavaScript (ES Modules) |
+| Build | [Vite](https://vitejs.dev) |
+| Physik | [Rapier](https://rapier.rs) (WASM) |
+| Modelle | GLTF/GLB aus Blender |
+| UI | HTML/CSS-Overlay |
+| Speichern | IndexedDB |
+| Audio | Web Audio API |
+| Tests | Vitest |
+
+## Entwicklung
+
+> Wird in Phase 0 eingerichtet. Geplante Befehle:
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+```bash
+npm run build
+```
+
+```bash
+npm test
+```
+
+### Geplante Steuerung
+
+| Aktion | Taste |
+| --- | --- |
+| Bewegen | W A S D |
+| Kamera | Maus |
+| Leichter / schwerer Angriff | Linke Maustaste (tippen / halten) |
+| Blocken | Rechte Maustaste |
+| Ausweichen | Leertaste |
+| Spezialfähigkeit | Q |
+| Interagieren | E |
+| Waffen wechseln | 1–4 |
+| Inventar / Karte / Quests | I / M / J |
+
+## Projektstruktur (geplant)
+
+```
+.
+├── docs/            # Vision, Plan, Phasen
+├── public/          # Statische Assets (Modelle, Texturen, Audio)
+└── src/
+    ├── engine/      # Game Loop, Renderer, Kamera, Physik, Input, EventBus
+    ├── world/       # Terrain, Regionen, Vegetation, Umgebung, Weltzustand
+    ├── characters/  # Spieler, modulare Figuren, Ausrüstung, Animation
+    ├── combat/      # Kampf, Waffen, Zauber, Gegner-KI
+    ├── gameplay/    # Quests, Inventar, Loot, Skills, Interaktion, Dialoge
+    ├── npcs/
+    ├── dungeons/
+    ├── ui/
+    ├── audio/
+    ├── save/
+    └── data/        # JSON: Items, Quests, Dialoge, Gegner, Loot
+```
+
+## Roadmap
+
+1. **Phase 0:** Fundament
+2. **Phase 1:** Spielbarer Prototyp (Figur, Schwert, Goblin, Truhe) ← *nächster Schritt*
+3. **Phase 2:** RPG-Grundgerüst
+4. **Phase 3:** Die Abenteuerwelt
+5. **Phase 4:** Das eigentliche Abenteuer
+6. **Phase 5:** Feinschliff & Release
+
+Details: [docs/PHASEN.md](docs/PHASEN.md)
+
+## Rechtliches
+
+Alle Figuren, Namen und Orte sind eigene Entwürfe. Der Spielzeug-Look ist ein eigener Stil und bildet keine Markenprodukte nach. Fremde Assets werden nur mit passender Lizenz (bevorzugt CC0) verwendet und in `ASSETS.md` dokumentiert.

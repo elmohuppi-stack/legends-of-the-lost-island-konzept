@@ -1,0 +1,190 @@
+# Umsetzung in Phasen
+
+Grundregel: **Nicht mit der ganzen Insel beginnen.** Erst ein kleiner Ausschnitt, der sich wie ein richtiges Spiel anfühlt, dann schrittweise ausbauen. Jede Phase endet mit einer **spielbaren Version**.
+
+Systeme und Technik: [PLAN.md](PLAN.md) · Warum wir das bauen: [VISION.md](VISION.md)
+
+> **Zeitangaben** sind grobe Schätzungen für eine einzelne Person mit intensiver KI-Unterstützung, keine verlässliche Planung. Animationen, Content-Produktion und das Zusammenspiel der Systeme können den Aufwand deutlich erhöhen.
+
+## Überblick
+
+| Phase | Name | Ergebnis | Grobe Dauer |
+| --- | --- | --- | --- |
+| 0 | Fundament | Projekt läuft, leere 3D-Szene mit Debug-Tools | wenige Tage |
+| 1 | Spielbarer Prototyp | Figur, Steuerung, ein Gegner, eine Truhe | 3–5 Wochen |
+| 2 | RPG-Grundgerüst | Inventar, Ausrüstung, 3 Gegner, NPCs, Quests, Level | 4–6 Wochen |
+| 3 | Die Abenteuerwelt | Insel mit Regionen, Dorf, 2–3 Dungeons, Tag/Nacht | 6–10 Wochen |
+| 4 | Das eigentliche Abenteuer | Magie, Bosse, Fraktionen, Begleiter, Hauptquest | 8–12 Wochen |
+| 5 | Feinschliff & Release | Balancing, Performance, Audio, Onboarding | 3–5 Wochen |
+| 6 | Erweiterungen | Boot, Angeln, Drache, Nebeninseln … | offen |
+
+---
+
+## Phase 0 – Fundament
+
+**Ziel:** Eine saubere technische Basis, auf der alles Weitere aufbaut.
+
+- [ ] Vite-Projekt mit ES Modules, Ordnerstruktur laut PLAN.md
+- [ ] Three.js-Renderer, Resize-Handling, Grundbeleuchtung, Himmel
+- [ ] Game Loop mit Fixed Timestep
+- [ ] Rapier eingebunden (WASM-Init), Debug-Renderer schaltbar
+- [ ] Input-Modul (Tastatur, Maus, Pointer Lock)
+- [ ] EventBus
+- [ ] Debug-Overlay: FPS (`stats.js`), `lil-gui`
+- [ ] Vitest eingerichtet, erster Test
+- [ ] Linting/Formatting (ESLint, Prettier)
+- [ ] Git-Repository, README
+
+**Fertig, wenn:** `npm run dev` eine 3D-Szene mit Boden, Licht und einer fallenden Physik-Box zeigt.
+
+---
+
+## Phase 1 – Der spielbare Prototyp
+
+**Ziel:** Es muss sich bereits wie ein richtiges Spiel anfühlen, mit Platzhalter-Grafik.
+
+### Inhalte
+- [ ] Kleine Landschaft (ca. 100 × 100 m): Hügel, ein paar Bäume, Steine, ein Weg
+- [ ] Spielzeugfigur (zunächst aus Primitiven, dann erstes GLB-Modell) mit Sockets
+- [ ] Third-Person-Kamera mit Maussteuerung und Kollision (kein Clipping durch Wände)
+- [ ] Laufen, Sprinten, Springen, Ausweichen (Rolle mit I-Frames)
+- [ ] Spielzeughafte Animationen: Idle, Laufen, Springen, Rolle, Angriff, Treffer, Tod
+- [ ] Ein Schwert: leichter Angriff (Kombo), schwerer Angriff (halten), Blocken
+- [ ] Ein Gegner (Goblin) mit State Machine: idle → chase → attack → dead
+- [ ] Lebenspunkte und Ausdauer für Spieler und Gegner, Treffererkennung per Hitbox
+- [ ] Trefferfeedback: Hit-Stop, Kamerawackeln, Partikel, Sound
+- [ ] Eine Truhe mit Loot (Interaktion mit „E“)
+- [ ] Minimales HUD: Leben, Ausdauer, Interaktionshinweis
+- [ ] Tod & Respawn
+
+### Fertig, wenn
+- Ein unbeteiligter Testspieler den Goblin besiegt, die Truhe öffnet und **noch einmal spielen möchte**.
+- Bewegung und Kampf fühlen sich direkt und reaktionsschnell an.
+- Stabile 60 FPS auf dem Entwicklungsrechner.
+
+### Nicht in dieser Phase
+Inventar-UI, NPCs, Quests, Magie, Speichern.
+
+---
+
+## Phase 2 – Das RPG-Grundgerüst
+
+**Ziel:** Die Systeme, die aus einem Action-Spiel ein Rollenspiel machen.
+
+### Systeme
+- [ ] **Inventar** (Datenmodell + UI), Items aus JSON
+- [ ] **Ausrüstung:** Slots → Sockets, sichtbar an der Figur (Helm, Rüstung, Schild, Waffe, Umhang)
+- [ ] **Charaktereditor** (Kopf, Frisur, Farben)
+- [ ] **Waffen:** Schwert, Axt/Keule, Bogen (Projektile, Zielen), Schild
+- [ ] **Drei Gegnertypen:** Goblin (flieht/holt Verstärkung), Skelettkrieger (blockt), Troll (schwer, telegrafiert)
+- [ ] **Wahrnehmung** (Sicht/Gehör) und **Gruppenlogik** (Angriffs-Token)
+- [ ] **Loot-Tabellen** für Gegner und Truhen
+- [ ] **Fertigkeiten durch Nutzung** (Einhand, Bogen, Blocken, Schwere Rüstung, Schleichen) + Gesamtlevel
+- [ ] **NPCs** mit einfachen Dialogbäumen (JSON), Händler mit Kauf/Verkauf
+- [ ] **Quest-System** (datengetrieben, Event-basiert), Questlog-UI, Questmarker
+- [ ] **WorldState-Flags** (Grundlage für Phase 3/4)
+- [ ] **Speichern & Laden** (IndexedDB, Versionierung, Autosave)
+- [ ] Pausemenü, Einstellungen (Mausempfindlichkeit, Lautstärke, Grafikqualität)
+- [ ] Unit-Tests für Inventar, Quests, Skills, Save
+
+### Inhalt (Testgebiet)
+- Ein Mini-Dorf (3–4 Häuser), 4–5 NPCs, ein Händler, ein Schmied
+- 3 kleine Quests, eine davon mit **zwei Lösungswegen**
+
+### Fertig, wenn
+- Der Spieler kann eine Quest annehmen, auf zwei Wegen lösen, Belohnung erhalten, neue Ausrüstung **sichtbar** anlegen, speichern und den Stand nach Neuladen fortsetzen.
+
+---
+
+## Phase 3 – Die Abenteuerwelt
+
+**Ziel:** Aus dem Testgebiet wird eine zusammenhängende Insel.
+
+### Welt
+- [ ] Höhenkarte der Insel Eldoria, Chunk-System mit Streaming
+- [ ] Prozedurale Vegetation (InstancedMesh, Seed-basiert)
+- [ ] Wasser, Küste, Nebel, Sichtweite
+- [ ] **Tag-Nacht-Wechsel** (Licht, Himmel, NPC-Grundroutinen: arbeiten/schlafen)
+- [ ] Regionen zunächst: **Hafenstadt**, **Zauberwald**, **Nordgebirge** (Rest vorbereitet)
+- [ ] Weltkarte mit Nebel des Unentdeckten, entdeckte Orte, Schnellreise (optional)
+- [ ] Regionsabhängige Musik und Ambience
+
+### Inhalte
+- [ ] **Hafenstadt** mit Händlern, Schmied, Taverne, Wachen
+- [ ] **2–3 Dungeons** (Höhle, Gruft, Turmruine): Fallen, Schlüssel, Schalter, Truhen, Mini-Boss
+- [ ] Versteckte Schätze und Geheimnisse (mindestens 10 Fundorte)
+- [ ] 6–10 Nebenquests aller fünf Quest-Arten
+- [ ] Erste sichtbare Weltveränderung (z. B. Dorf nach Goblin-Quest)
+- [ ] Fortschritt durch Fähigkeiten: mindestens ein Gebiet, das erst mit einer Fähigkeit/Ausrüstung erreichbar ist (z. B. Kletterhaken → Gebirge)
+
+### Fertig, wenn
+- Ein Spieler kann 2–3 Stunden frei erkunden, ohne dass ihm die Ziele ausgehen.
+- Performance-Budget aus PLAN.md wird in der offenen Welt eingehalten.
+
+---
+
+## Phase 4 – Das eigentliche Abenteuer
+
+**Ziel:** Tiefe, Geschichte und Konsequenzen.
+
+### Systeme
+- [ ] **Magie:** Feuerball, Eis, Blitz, Heilung, Licht, Windstoß, Telekinese, mit Tags für Welt-Interaktion
+- [ ] **Rätsel**, die Zauber nutzen (Windmühle, gefrorenes Wasser, Ranken wegbrennen, dunkler Tempel)
+- [ ] Neue Gegner: Dunkler Magier, Eisgolem, Piraten, Wildtiere
+- [ ] **Bosskämpfe** mit Phasen (Wachturm, Burgherr, Drache)
+- [ ] **Fraktionen** & einfacher **Ruf** (2–3 Fraktionen, keine dynamischen Kriege)
+- [ ] **Begleiter** (Wolf): folgt, kämpft, lenkt ab, erschnüffelt Geheimnisse
+- [ ] Talentbäume pro Fertigkeit
+- [ ] Schleichen voll ausgebaut (Licht/Schatten, Ablenkung, Hinterhalt)
+- [ ] Schmieden (Waffen/Rüstung verbessern)
+
+### Inhalte
+- [ ] Regionen **Alte Burg**, **Sumpfland**, **Vergessene Küste**
+- [ ] **Hauptquest:** Geheimnis der verschwundenen Zivilisation, erzählt über Funde und Ruinen
+- [ ] Größere Questlinien mit Entscheidungen und veränderten Weltzuständen (Burg erobert, Wald gesäubert)
+- [ ] **Finales Abenteuer mit mehreren Lösungswegen**
+
+### Fertig, wenn
+- Das Spiel hat einen Anfang, eine Mitte und ein Ende.
+- Mindestens drei sichtbare, spielrelevante Weltveränderungen durch Spielerentscheidungen.
+
+---
+
+## Phase 5 – Feinschliff & Release
+
+- [ ] Balancing (Schaden, XP-Kurven, Preise, Loot)
+- [ ] Onboarding / Tutorial in die Hafenstadt integriert (kein Textwall)
+- [ ] Performance-Optimierung, Grafik-Qualitätsstufen, Ladezeiten
+- [ ] Audio-Pass: Musik, SFX, Ambience vollständig
+- [ ] Barrierefreiheit: Tastenbelegung, Untertitel/Textgröße, Kamerawackeln abschaltbar
+- [ ] Browser-Tests (Chrome, Firefox, Safari, Edge)
+- [ ] Fehlerbehandlung beim Laden/Speichern, Spielstand-Export
+- [ ] Hosting (statisch, z. B. GitHub Pages / Netlify / eigener Server)
+- [ ] Externe Playtests, Bugfixing
+
+**Fertig, wenn:** Externe Tester spielen ohne Hilfe von Anfang bis Ende, ohne blockierende Fehler.
+
+---
+
+## Phase 6 – Erweiterungen (Ideen-Pool)
+
+Nur, wenn das Kernspiel steht. Reihenfolge nach Spaß-pro-Aufwand priorisieren.
+
+- Boot und **Nebeninseln** (Schatzinseln, Schiffswracks)
+- **Angeln** (Minispiel, Fischarten, Sammelbuch)
+- **Schatzkarten** aus Fragmenten
+- **Taverne:** Würfelspiel, Gerüchte, Aufträge
+- **Reittier** (Pferd)
+- **Eigenes Drachenwesen:** finden, aufziehen, reiten
+- **Wettersystem** (Regen, Schnee im Gebirge)
+- Gamepad-Unterstützung
+- Weitere Regionen / Story-Kapitel
+
+---
+
+## Arbeitsweise
+
+- **Vertikal statt horizontal:** Lieber ein Feature komplett (Logik + Animation + Sound + UI) als fünf halbe.
+- **Platzhalter zuerst:** Gameplay mit Klötzchen beweisen, dann Grafik verfeinern.
+- **Am Ende jeder Phase** spielbaren Build sichern (Git-Tag `v0.1-prototyp` …), kurz reflektieren: Was macht Spaß? Was streichen?
+- **Scope-Wächter:** Jedes neue Feature gegen die Nicht-Ziele in VISION.md prüfen.
