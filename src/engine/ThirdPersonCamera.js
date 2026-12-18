@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const DISTANCE = 4.6;
 const MIN_DISTANCE = 0.9;
 const SHOULDER = 1.25;
-const MOUSE_SENSITIVITY = 0.0022;
+export const MOUSE_SENSITIVITY = 0.0022;
 const CAMERA_RADIUS = 0.3;
 
 /**
@@ -15,6 +15,8 @@ export class ThirdPersonCamera {
    * @param {THREE.PerspectiveCamera} camera
    */
   constructor(camera) {
+    /** Radiant pro Pixel Mausbewegung; im Menü einstellbar. */
+    this.sensitivity = MOUSE_SENSITIVITY;
     this.camera = camera;
     this.yaw = 0;
     this.pitch = 0.18;
@@ -36,8 +38,8 @@ export class ThirdPersonCamera {
    */
   update(dt, ctx) {
     if (ctx.mouse.locked) {
-      this.yaw -= ctx.mouse.dx * MOUSE_SENSITIVITY;
-      this.pitch = THREE.MathUtils.clamp(this.pitch + ctx.mouse.dy * MOUSE_SENSITIVITY, -0.2, 0.9);
+      this.yaw -= ctx.mouse.dx * this.sensitivity;
+      this.pitch = THREE.MathUtils.clamp(this.pitch + ctx.mouse.dy * this.sensitivity, -0.2, 0.9);
     }
 
     const f = ctx.focus;

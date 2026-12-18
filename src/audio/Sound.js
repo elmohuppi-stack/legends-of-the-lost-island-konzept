@@ -9,6 +9,10 @@ export class Sound {
     /** @type {AudioContext | null} */
     this.ctx = null;
     this.enabled = true;
+    /** Lautstärke 0..1, im Menü einstellbar. */
+    this.volume = 0.7;
+    /** @type {GainNode | null} */
+    this.out = null;
 
     const unlock = () => this.#ensureContext();
     window.addEventListener('pointerdown', unlock, { once: false });
@@ -28,11 +32,20 @@ export class Sound {
     bus.on('chest:opened', () => this.play('chest'));
   }
 
+  /** @param {number} v 0..1 */
+  setVolume(v) {
+    this.volume = v;
+    if (this.out) this.out.gain.value = v;
+  }
+
   #ensureContext() {
     if (!this.ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       this.ctx = new Ctx();
+      this.out = this.ctx.createGain();
+      this.out.gain.value = this.volume;
+      this.out.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
@@ -105,7 +118,7 @@ export class Sound {
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
     gain.gain.setValueAtTime(vol, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.out);
     osc.start(t);
     osc.stop(t + dur + 0.02);
   }

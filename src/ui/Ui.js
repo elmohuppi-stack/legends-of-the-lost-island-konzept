@@ -1,0 +1,166 @@
+const esc = (s) =>
+  String(s).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+
+/**
+ * Menüs als Vollbild-Overlay: Dialog, Laden, Inventar, Quests, Pause.
+ * Klicks und Eingaben gehen über `onAction(aktion, daten)` an die Spiellogik zurück.
+ */
+export class Ui {
+  constructor() {
+    this.root = document.createElement('div');
+    this.root.id = 'panels';
+    this.root.hidden = true;
+    document.body.appendChild(this.root);
+    /** @type {string | null} Name des offenen Menüs */
+    this.current = null;
+    /** @type {(action: string, data: Record<string, string>) => void} */
+    this.onAction = () => {};
+
+    this.root.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-act]');
+      if (el && !el.disabled) this.onAction(el.dataset.act, { ...el.dataset });
+    });
+    this.root.addEventListener('input', (e) => {
+      const el = e.target.closest('[data-input]');
+      if (el) this.onAction(el.dataset.input, { value: el.value });
+    });
+  }
+
+  /** Ist gerade ein Menü offen? Dann steht die Spielwelt still. */
+  get modal() {
+    return this.current !== null;
+  }
+
+  /**
+   * @param {string} name
+   * @param {string} html
+   */
+  show(name, html) {
+    this.current = name;
+    this.root.dataset.panel = name;
+    this.root.innerHTML = html;
+    this.root.hidden = false;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  close() {
+    this.current = null;
+    delete this.root.dataset.panel;
+    this.root.hidden = true;
+    this.root.innerHTML = '';
+  }
+
+  /** @param {{ speaker: string, text: string, choices: { index: number, text: string }[] }} view */
+  dialog({ speaker, text, choices }) {
+    const buttons = choices
+      .map(
+        (c, i) =>
+          `<button data-act="choose" data-index="${c.index}">${i + 1}. ${esc(c.text)}</button>`,
+      )
+      .join('');
+    this.show(
+      'dialog',
+      `<section class="box dialog"><h2>${esc(speaker)}</h2><p>${esc(text)}</p><div class="choices">${buttons}</div></section>`,
+    );
+  }
+
+  /**
+   * @param {{ title: string, gold: number, buy: { id: string, name: string, price: number }[], sell: { id: string, name: string, count: number, price: number }[] }} view
+   */
+  shop({ title, gold, buy, sell }) {
+    const buyRows = buy
+      .map(
+        (it) =>
+          `<li><span>${esc(it.name)}</span><span class="price">${it.price} G</span><button data-act="buy" data-id="${it.id}">Kaufen</button></li>`,
+      )
+      .join('');
+    const sellRows = sell.length
+      ? sell
+          .map(
+            (it) =>
+              `<li><span>${esc(it.name)} ×${it.count}</span><span class="price">${it.price} G</span><button data-act="sell" data-id="${it.id}">Verkaufen</button></li>`,
+          )
+          .join('')
+      : '<li class="muted">Nichts zu verkaufen.</li>';
+    this.show(
+      'shop',
+      `<section class="box"><h2>${esc(title)}</h2><p class="muted">Dein Gold: ${gold}</p><h3>Kaufen</h3><ul>${buyRows}</ul><h3>Verkaufen</h3><ul>${sellRows}</ul><div class="row"><button data-act="close">Weggehen</button></div></section>`,
+    );
+  }
+
+  /**
+   * @param {{ gold: number, slots: { slot: string, label: string, name: string | null }[], bag: { id: string, name: string, count: number, description: string, equipable: boolean, usable: boolean }[] }} view
+   */
+  inventory({ gold, slots, bag }) {
+    const slotRows = slots
+      .map(
+        (s) =>
+          `<li><span>${esc(s.label)}: ${s.name ? esc(s.name) : '<span class="muted">leer</span>'}</span>${s.name ? `<button data-act="unequip" data-slot="${s.slot}">Ablegen</button>` : ''}</li>`,
+      )
+      .join('');
+    const bagRows = bag.length
+      ? bag
+          .map(
+            (b) =>
+              `<li><span>${esc(b.name)} ×${b.count}<br><span class="muted">${esc(b.description)}</span></span>${b.equipable ? `<button data-act="equip" data-id="${b.id}">Anlegen</button>` : ''}${b.usable ? `<button data-act="use" data-id="${b.id}">Benutzen</button>` : ''}</li>`,
+          )
+          .join('')
+      : '<li class="muted">Der Beutel ist leer.</li>';
+    this.show(
+      'inventory',
+      `<section class="box"><h2>Inventar</h2><p class="muted">Gold: ${gold}</p><h3>Angelegt</h3><ul>${slotRows}</ul><h3>Beutel</h3><ul>${bagRows}</ul><div class="row"><button data-act="close">Schließen</button></div></section>`,
+    );
+  }
+
+  /** @param {{ title: string, text: string, done: boolean }[]} entries */
+  quests(entries) {
+    const rows = entries.length
+      ? entries
+          .map(
+            (q) =>
+              `<li><span><strong>${esc(q.title)}</strong>${q.done ? ' <span class="muted">(erledigt)</span>' : ''}<br><span class="muted">${esc(q.text)}</span></span></li>`,
+          )
+          .join('')
+      : '<li class="muted">Noch keine Aufgaben.</li>';
+    this.show(
+      'quests',
+      `<section class="box"><h2>Aufgaben</h2><ul>${rows}</ul><div class="row"><button data-act="close">Schließen</button></div></section>`,
+    );
+  }
+
+  /**
+   * @param {{ slots: { id: string, savedAt: number | null }[], settings: { sensitivity: number, volume: number }, look: { key: string, label: string, color: string }[] }} view
+   */
+  pause({ slots, settings, look }) {
+    const fmt = (t) => (t ? new Date(t).toLocaleString('de-DE') : 'leer');
+    const slotRows = slots
+      .map((s) => {
+        const label = s.id === 'auto' ? 'Autospeicher' : `Speicherplatz ${s.id.slice(-1)}`;
+        const save =
+          s.id === 'auto' ? '' : `<button data-act="save" data-slot="${s.id}">Speichern</button>`;
+        const load = `<button data-act="load" data-slot="${s.id}" ${s.savedAt ? '' : 'disabled'}>Laden</button>`;
+        return `<li><span>${label}<br><span class="muted">${fmt(s.savedAt)}</span></span>${save}${load}</li>`;
+      })
+      .join('');
+    const lookRows = look
+      .map(
+        (l) =>
+          `<li><span><span class="swatch" style="background:${l.color}"></span>${esc(l.label)}</span><button data-act="look" data-key="${l.key}" data-step="-1">◀</button><button data-act="look" data-key="${l.key}" data-step="1">▶</button></li>`,
+      )
+      .join('');
+    this.show(
+      'pause',
+      `<section class="box"><h2>Pause</h2>
+        <div class="row"><button data-act="resume">Weiterspielen</button></div>
+        <h3>Spielstände</h3><ul>${slotRows}</ul>
+        <h3>Einstellungen</h3>
+        <div class="row"><label>Mausempfindlichkeit <input type="range" min="0.5" max="2" step="0.1" value="${settings.sensitivity}" data-input="sens"></label></div>
+        <div class="row"><label>Lautstärke <input type="range" min="0" max="1" step="0.05" value="${settings.volume}" data-input="volume"></label></div>
+        <h3>Aussehen</h3><ul>${lookRows}</ul>
+      </section>`,
+    );
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "rostiges_schwert": {
+    "name": "Rostiges Schwert",
+    "type": "weapon",
+    "slot": "weapon",
+    "weapon": "sword",
+    "damage": 8,
+    "value": 10,
+    "rarity": "common",
+    "description": "Schartig, aber besser als nichts."
+  },
+  "eisenschwert": {
+    "name": "Eisenschwert",
+    "type": "weapon",
+    "slot": "weapon",
+    "weapon": "sword",
+    "damage": 12,
+    "value": 60,
+    "rarity": "uncommon",
+    "description": "Solide Klinge aus dem Dorfschmied."
+  },
+  "streitaxt": {
+    "name": "Streitaxt",
+    "type": "weapon",
+    "slot": "weapon",
+    "weapon": "axe",
+    "damage": 14,
+    "value": 75,
+    "rarity": "uncommon",
+    "description": "Schwer, langsam, mit Wucht."
+  },
+  "jagdbogen": {
+    "name": "Jagdbogen",
+    "type": "weapon",
+    "slot": "weapon",
+    "weapon": "bow",
+    "damage": 10,
+    "value": 80,
+    "rarity": "uncommon",
+    "description": "Leicht und präzise. Braucht Pfeile."
+  },
+  "pfeil": {
+    "name": "Pfeil",
+    "type": "ammo",
+    "value": 2,
+    "rarity": "common",
+    "stackable": true,
+    "description": "Ein einfacher Holzpfeil."
+  },
+  "lederwams": {
+    "name": "Lederwams",
+    "type": "armor",
+    "slot": "armor",
+    "armor": 2,
+    "value": 25,
+    "rarity": "common",
+    "color": "#7a4f2a",
+    "description": "Bequem und robust."
+  },
+  "kettenhemd": {
+    "name": "Kettenhemd",
+    "type": "armor",
+    "slot": "armor",
+    "armor": 5,
+    "value": 90,
+    "rarity": "uncommon",
+    "color": "#9aa3ad",
+    "description": "Schwer, aber es hält einiges aus."
+  },
+  "holzschild": {
+    "name": "Holzschild",
+    "type": "shield",
+    "slot": "shield",
+    "block": 0.35,
+    "value": 20,
+    "rarity": "common",
+    "color": "#8a5a2b",
+    "description": "Rund, mit Eisenbuckel."
+  },
+  "wappenschild": {
+    "name": "Wappenschild",
+    "type": "shield",
+    "slot": "shield",
+    "block": 0.5,
+    "value": 70,
+    "rarity": "rare",
+    "color": "#2f5fa8",
+    "description": "Ein Schild mit dem Zeichen des Dorfes."
+  },
+  "lederkappe": {
+    "name": "Lederkappe",
+    "type": "helm",
+    "slot": "helm",
+    "armor": 1,
+    "value": 15,
+    "rarity": "common",
+    "color": "#5a3b22",
+    "description": "Schützt den Kopf vor Ästen."
+  },
+  "eisenhelm": {
+    "name": "Eisenhelm",
+    "type": "helm",
+    "slot": "helm",
+    "armor": 3,
+    "value": 55,
+    "rarity": "uncommon",
+    "color": "#b5bcc6",
+    "description": "Kalt und laut, aber sicher."
+  },
+  "umhang_des_waldes": {
+    "name": "Umhang des Waldes",
+    "type": "cape",
+    "slot": "cape",
+    "armor": 1,
+    "value": 45,
+    "rarity": "uncommon",
+    "color": "#2f6b3a",
+    "description": "Grün gefärbt, riecht nach Moos."
+  },
+  "heiltrank": {
+    "name": "Heiltrank",
+    "type": "potion",
+    "value": 15,
+    "rarity": "common",
+    "stackable": true,
+    "heal": 40,
+    "description": "Stellt 40 Lebenspunkte wieder her."
+  },
+  "eisenerz": {
+    "name": "Eisenerz",
+    "type": "material",
+    "value": 6,
+    "rarity": "common",
+    "stackable": true,
+    "description": "Rohes Erz aus dem Steinbruch."
+  },
+  "pilz": {
+    "name": "Waldpilz",
+    "type": "material",
+    "value": 3,
+    "rarity": "common",
+    "stackable": true,
+    "description": "Gelb gesprenkelt. Angeblich essbar."
+  },
+  "landbrief": {
+    "name": "Alter Landbrief",
+    "type": "quest",
+    "value": 0,
+    "rarity": "rare",
+    "description": "Ein vergilbtes Dokument mit dem Siegel des Dorfes."
+  },
+  "goldbeutel": {
+    "name": "Goldbeutel",
+    "type": "misc",
+    "value": 25,
+    "rarity": "common",
+    "stackable": true,
+    "description": "Schwer klimpernd."
+  }
+}

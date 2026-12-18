@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { ToyFigure } from './ToyFigure.js';
 import { Stats } from './Stats.js';
-import { createSword } from './Equipment.js';
+import { Outfit } from './Outfit.js';
 import { pushOutOfCircles } from '../combat/Geometry.js';
 import { HALF_SIZE } from '../world/Terrain.js';
 
 export const PLAYER_RADIUS = 0.35;
 const WALK_SPEED = 4.2;
+const SNEAK_SPEED = 2.1;
+/** Laufanimation läuft mit dieser Geschwindigkeit (Gehen als Basis). */
+const RUN_ANIM_SPEED = 7 / 4.2;
 const SPRINT_SPEED = 7;
 const ROLL_SPEED = 7.5;
 const ROLL_TIME = 0.55;
@@ -22,44 +25,51 @@ const LIGHT_COST = 8;
 const HEAVY_COST = 26;
 const HOLD_FOR_HEAVY = 0.28;
 const COMBO_WINDOW = 0.9;
+const DRAW_TIME = 0.8;
+export const ARROW_SPEED = 26;
+export const ARROW_LOFT = 4;
 export const LIGHT_DURATION = 0.45;
 export const LIGHT_HIT = [0.14, 0.3];
 export const HEAVY_DURATION = 1.0;
 export const HEAVY_HIT = [0.6, 0.78];
-
-/** Schaden je Combo-Stufe und für den schweren Angriff. */
-export const LIGHT_DAMAGE = [8, 9, 14];
-export const HEAVY_DAMAGE = 26;
-/** Reichweite und Öffnungswinkel des Schwerts. */
+/** Schadensfaktor je Combo-Stufe (Grundschaden der Waffe mal Faktor). */
+export const COMBO_MULT = [0.8, 0.9, 1.4];
+export const HEAVY_MULT = 2.2;
 export const SWORD_RANGE = 1.9;
 export const SWORD_ARC = 110;
+const ARMOR_PER_POINT = 0.04;
+const MAX_ARMOR_REDUCTION = 0.4;
 
 /**
  * @typedef {object} PlayerContext
- * @property {number} cameraYaw Blickrichtung der Kamera (für Bewegung relativ zur Kamera)
- * @property {boolean} enemyNear Gegner in Nähe (Space wird dann zur Ausweichrolle)
+ * @property {number} cameraYaw
+ * @property {boolean} enemyNear
  * @property {{ x: number, z: number, r: number }[]} colliders
  * @property {(x: number, z: number) => number} groundAt
  */
 
+/**
+ * Spielerfigur: Bewegung, Sprung, Ausweichrolle, Schwert/Axt, Bogen, Schleichen, Block.
+ * Werte (Schaden, Rüstung, Blockwert) kommen von außen über `setLoadout`.
+ */
 export class Player {
   /**
    * @param {object} deps
-   * @param {THREE.Scene} deps.scene
+   * @param {import('three').Scene} deps.scene
    * @param {import('../engine/Input.js').Input} deps.input
    * @param {import('../engine/EventBus.js').EventBus} deps.bus
+   * @param {Record<string, string>} [deps.palette] Startfarben
    */
-  constructor({ scene, input, bus }) {
+  constructor({ scene, input, bus, colors }) {
     this.input = input;
     this.bus = bus;
     this.stats = new Stats({ maxHp: 100, maxStamina: 100 });
 
     this.figure = new ToyFigure(
-      { skin: '#f2c49b', tunic: '#2f6fb3', pants: '#3b3a4a', hair: '#6b3f1d', accent: '#d9a441' },
+      colors ?? { skin: '#f2c49b', tunic: '#2f6fb3', pants: '#3b3a4a', hair: '#6b3f1d' },
       { scale: 1 },
     );
-    this.sword = createSword();
-    this.figure.attachRightHand(this.sword);
+    this.outfit = new Outfit(this.figure);
 
     this.group = new THREE.Group();
     this.group.add(this.figure.root);
@@ -71,53 +81,68 @@ export class Player {
     this.vy = 0;
     this.yaw = 0;
     this.onGround = true;
-    this.state =
-      /** @type {'idle'|'run'|'jump'|'fall'|'roll'|'attack'|'heavy'|'block'|'hurt'|'dead'} */ (
-        'idle'
-      );
+    this.state = 'idle';
     this.stateTime = 0;
     this.combo = 0;
     this.comboTimer = 0;
     this.rollDir = { x: 0, z: 0 };
     this.moving = false;
     this.holdTime = 0;
+    this.drawTime = 0;
+    this.sneaking = false;
+    this.noisy = false;
     /** Zählt jeden Schlag hoch, damit Treffer pro Schlag nur einmal zählen. */
     this.swingId = 0;
-    this.lastDamage = 0;
     this.hurtCooldown = 0;
+    this.lastDamage = 0;
+
+    /** Werte aus dem Inventar und den Fertigkeiten. */
+    this.loadout = {
+      melee: 'fist',
+      meleeDamage: 4,
+      ranged: false,
+      rangedDamage: 0,
+      hasShield: false,
+      blockValue: 0,
+      armor: 0,
+      oneHandedMult: 1,
+      bowMult: 1,
+      blockBonus: 0,
+      sneakSightMult: 1,
+    };
+    this.outfit.setActive('fist', false);
   }
 
-  /** Position und Blickrichtung der Figur. */
+  /** Position der Figur. */
   get position() {
     return { x: this.x, y: this.y, z: this.z };
   }
 
-  /** Vorwärts-Vektor auf dem Boden (Blickrichtung). */
+  /** Blickrichtung auf dem Boden. */
   get facing() {
     return { x: Math.sin(this.yaw), z: Math.cos(this.yaw) };
   }
 
   get isBusy() {
-    return (
-      this.state === 'roll' ||
-      this.state === 'attack' ||
-      this.state === 'heavy' ||
-      this.state === 'hurt'
-    );
+    return ['roll', 'attack', 'heavy', 'hurt', 'draw'].includes(this.state);
   }
 
-  /** Ist die Figur gerade unverwundbar (Ausweichrolle)? */
   get invulnerable() {
     return this.state === 'roll' && this.stateTime < ROLL_IFRAMES;
   }
 
   /**
-   * Zustand wechseln und Zeit zurücksetzen.
-   * @param {string} state
+   * Werte aus dem Spielstand übernehmen.
+   * @param {Partial<Player['loadout']>} values
    */
+  setLoadout(values) {
+    Object.assign(this.loadout, values);
+    this.outfit.setActive(this.loadout.melee, this.loadout.ranged);
+  }
+
   #setState(state) {
     if (this.state === state) return;
-    this.state = /** @type {any} */ (state);
+    this.state = state;
     this.stateTime = 0;
   }
 
@@ -142,6 +167,7 @@ export class Player {
     const holding = input.isDown('Mouse0');
     const pressedSpace = input.wasPressed('Space');
     const sprintHeld = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
+    this.sneaking = input.isDown('KeyC') && this.onGround;
 
     // Bewegungsrichtung relativ zur Kamera.
     const fx = -Math.sin(ctx.cameraYaw);
@@ -171,15 +197,18 @@ export class Player {
       mz /= mlen;
     }
 
-    // Schwertangriffe: Klick kurz = leicht, Klick halten = schwer.
-    // Ein Klick, der kürzer als ein Frame ist, zählt trotzdem: der Druck wird vorgemerkt.
-    if (input.wasPressed('Mouse0') && this.holdTime === 0) this.holdTime = 1e-6;
-    if (holding && this.holdTime > 0) this.holdTime += dt;
-    const released = this.holdTime > 0 && !holding;
-    if (released) {
-      const heavy = this.holdTime >= HOLD_FOR_HEAVY;
-      this.holdTime = 0;
-      this.#tryAttack(heavy);
+    // Angriff: Bogen spannen oder Schwert. Ein Klick kürzer als ein Frame zählt trotzdem.
+    if (this.loadout.ranged) {
+      this.#updateBow(dt, holding);
+    } else {
+      if (input.wasPressed('Mouse0') && this.holdTime === 0) this.holdTime = 1e-6;
+      if (holding && this.holdTime > 0) this.holdTime += dt;
+      const released = this.holdTime > 0 && !holding;
+      if (released) {
+        const heavy = this.holdTime >= HOLD_FOR_HEAVY;
+        this.holdTime = 0;
+        this.#tryAttack(heavy);
+      }
     }
 
     // Ausweichen oder Springen.
@@ -199,8 +228,13 @@ export class Player {
       }
     }
 
-    // Blocken, solange Rechtsklick gehalten wird und Ausdauer da ist.
-    const wantBlock = input.isDown('Mouse2') && !this.isBusy && this.onGround;
+    // Blocken mit Schild oder Händen, solange Rechtsklick gehalten wird.
+    const wantBlock =
+      input.isDown('Mouse2') &&
+      this.loadout.hasShield &&
+      !this.isBusy &&
+      this.onGround &&
+      !this.loadout.ranged;
     if (wantBlock && this.stats.stamina > 5) {
       this.#setState('block');
       this.stats.drainStamina(BLOCK_DRAIN, dt);
@@ -211,7 +245,7 @@ export class Player {
     // Zustand aus Zeitablauf weiterführen.
     switch (this.state) {
       case 'attack':
-        if (this.stateTime >= LIGHT_DURATION) this.#setState('idle');
+        if (this.stateTime >= this.#attackDuration()) this.#setState('idle');
         break;
       case 'heavy':
         if (this.stateTime >= HEAVY_DURATION) this.#setState('idle');
@@ -236,15 +270,22 @@ export class Player {
       speed = 1.2;
     } else if (this.state === 'heavy') {
       speed = 0.3;
+    } else if (this.state === 'draw') {
+      speed = 1.0;
     } else if (this.state === 'block') {
       speed = 1.6;
     } else if (this.state === 'hurt') {
       speed = 0;
     } else if (this.moving) {
-      const sprint = sprintHeld && this.stats.stamina > 0 && this.onGround;
-      speed = sprint ? SPRINT_SPEED : WALK_SPEED;
+      const sprint = sprintHeld && this.stats.stamina > 0 && this.onGround && !this.sneaking;
+      speed = this.sneaking ? SNEAK_SPEED : sprint ? SPRINT_SPEED : WALK_SPEED;
       if (sprint) this.stats.drainStamina(SPRINT_DRAIN, dt);
     }
+    this.noisy =
+      this.state === 'attack' ||
+      this.state === 'heavy' ||
+      this.state === 'roll' ||
+      (this.moving && speed === SPRINT_SPEED);
     if (speed > 0 && (mx !== 0 || mz !== 0)) {
       this.x += mx * speed * dt;
       this.z += mz * speed * dt;
@@ -257,10 +298,9 @@ export class Player {
     this.x = p.x;
     this.z = p.z;
 
-    // Blickrichtung: folgt der Bewegung, außer während Angriff und Block.
+    // Blickrichtung: folgt der Bewegung, außer im Angriff und beim Spannen.
     if (this.moving && !this.isBusy && this.state !== 'block') {
-      const target = Math.atan2(mx, mz);
-      this.yaw = lerpAngle(this.yaw, target, 1 - Math.exp(-16 * dt));
+      this.yaw = lerpAngle(this.yaw, Math.atan2(mx, mz), 1 - Math.exp(-16 * dt));
     } else if (this.state === 'block') {
       this.yaw = lerpAngle(this.yaw, Math.atan2(mx, mz), 1 - Math.exp(-16 * dt));
     }
@@ -278,7 +318,6 @@ export class Player {
       this.onGround = false;
     }
 
-    // Zustand in der Luft.
     if (!this.onGround && !this.isBusy) {
       this.#setState(this.vy > 0 ? 'jump' : 'fall');
     } else if (this.onGround && (this.state === 'jump' || this.state === 'fall')) {
@@ -288,15 +327,30 @@ export class Player {
     if (this.state === 'run' && !this.moving) this.#setState('idle');
 
     this.stats.update(dt);
-
-    // Animation.
     this.#applyPose(dt);
     this.#placeGroup();
   }
 
-  /**
-   * @param {boolean} heavy
-   */
+  /** Bogen: halten spannt, loslassen schießt. */
+  #updateBow(dt, holding) {
+    if (holding && this.state !== 'roll' && this.state !== 'hurt') {
+      if (this.state !== 'draw') {
+        if (this.stats.stamina > 0) this.#setState('draw');
+      }
+      if (this.state === 'draw') {
+        this.drawTime = Math.min(DRAW_TIME, this.drawTime + dt);
+      }
+    } else if (this.state === 'draw') {
+      const power = this.drawTime / DRAW_TIME;
+      this.drawTime = 0;
+      this.#setState('idle');
+      if (power >= 0.2) {
+        this.bus.emit('player:shoot', { power });
+      }
+    }
+  }
+
+  /** @param {boolean} heavy */
   #tryAttack(heavy) {
     if (this.state === 'roll' || this.state === 'hurt' || this.state === 'block') return;
     if (heavy) {
@@ -318,22 +372,21 @@ export class Player {
     this.swingId += 1;
     this.#setState(kind);
     this.stateTime = 0;
-    // Auch bei Combo-Kette auf derselben Pose neu starten.
     this.figure.setPose(kind, {
       restart: true,
-      duration: kind === 'heavy' ? HEAVY_DURATION : LIGHT_DURATION,
+      duration: kind === 'heavy' ? HEAVY_DURATION : this.#attackDuration(),
     });
     this.bus.emit('player:swing', { heavy: kind === 'heavy', combo: this.combo });
   }
 
-  /**
-   * @param {number} mx
-   * @param {number} mz
-   */
+  /** Dauer eines leichten Angriffs; Axt ist langsamer. */
+  #attackDuration() {
+    return this.loadout.melee === 'axe' ? LIGHT_DURATION * 1.3 : LIGHT_DURATION;
+  }
+
   #startRoll(mx, mz) {
     if (!this.stats.spendStamina(ROLL_COST)) return;
     if (mx === 0 && mz === 0) {
-      // Ohne Richtung nach hinten ausweichen.
       mx = -Math.sin(this.yaw);
       mz = -Math.cos(this.yaw);
     }
@@ -344,20 +397,23 @@ export class Player {
   }
 
   /**
-   * Angriffsbereich, wenn das Schwert gerade trifft; sonst null.
+   * Angriffsbereich, wenn das Schwert gerade trifft. Schaden berücksichtigt Waffe,
+   * Combo und Fertigkeit.
    * @returns {{ x: number, z: number, facing: { x: number, z: number }, range: number, arc: number, damage: number, key: string } | null}
    */
   activeHitbox() {
+    const base = this.loadout.meleeDamage * this.loadout.oneHandedMult;
     if (this.state === 'attack') {
       const [a, b] = LIGHT_HIT;
       if (this.stateTime >= a && this.stateTime <= b) {
+        const mult = COMBO_MULT[Math.max(0, this.combo - 1)] ?? COMBO_MULT[0];
         return {
           x: this.x,
           z: this.z,
           facing: this.facing,
           range: SWORD_RANGE,
           arc: SWORD_ARC,
-          damage: LIGHT_DAMAGE[Math.max(0, this.combo - 1)] ?? LIGHT_DAMAGE[0],
+          damage: Math.max(1, Math.round(base * mult)),
           key: `light-${this.combo}`,
         };
       }
@@ -371,7 +427,7 @@ export class Player {
           facing: this.facing,
           range: SWORD_RANGE + 0.3,
           arc: SWORD_ARC + 30,
-          damage: HEAVY_DAMAGE,
+          damage: Math.max(1, Math.round(base * HEAVY_MULT)),
           key: 'heavy',
         };
       }
@@ -380,15 +436,16 @@ export class Player {
   }
 
   /**
-   * Schaden annehmen. Gibt an, was passiert ist.
+   * Schaden annehmen: zuerst Rüstung, dann Block (wenn der Spieler dem Angreifer zugewandt ist).
    * @param {number} amount
-   * @param {{ x: number, z: number }} from Position des Angreifers
+   * @param {{ x: number, z: number }} from
    * @returns {{ hit: boolean, blocked: boolean, damage: number }}
    */
   takeDamage(amount, from) {
     if (this.stats.isDead || this.invulnerable) return { hit: false, blocked: false, damage: 0 };
 
-    let dmg = amount;
+    const armorRed = Math.min(MAX_ARMOR_REDUCTION, this.loadout.armor * ARMOR_PER_POINT);
+    let dmg = amount * (1 - armorRed);
     let blocked = false;
     if (this.state === 'block') {
       const toAttacker = { x: from.x - this.x, z: from.z - this.z };
@@ -396,7 +453,8 @@ export class Player {
       const f = this.facing;
       const frontal = (f.x * toAttacker.x + f.z * toAttacker.z) / len > 0.3;
       if (frontal && this.stats.spendStamina(BLOCK_HIT_COST)) {
-        dmg = amount * 0.25;
+        const reduction = Math.min(0.9, this.loadout.blockValue + this.loadout.blockBonus);
+        dmg *= 1 - reduction;
         blocked = true;
         this.bus.emit('player:blocked');
       }
@@ -416,10 +474,12 @@ export class Player {
   }
 
   /**
-   * Nach dem Tod an den Startpunkt zurücksetzen.
+   * Nach dem Tod an einen Punkt zurücksetzen.
    * @param {{ x: number, z: number, groundY: number }} spawn
+   * @param {number} [maxHp]
    */
-  respawn(spawn) {
+  respawn(spawn, maxHp) {
+    if (maxHp) this.stats.maxHp = maxHp;
     this.stats.reset();
     this.x = spawn.x;
     this.z = spawn.z;
@@ -430,6 +490,7 @@ export class Player {
     this.combo = 0;
     this.comboTimer = 0;
     this.holdTime = 0;
+    this.drawTime = 0;
     this.figure.root.rotation.x = 0;
     this.#setState('idle');
     this.stateTime = 0;
@@ -438,36 +499,22 @@ export class Player {
 
   #applyPose(dt) {
     const f = this.figure;
-    switch (this.state) {
-      case 'attack':
-        f.setPose('attack', { duration: LIGHT_DURATION });
-        break;
-      case 'heavy':
-        f.setPose('heavy', { duration: HEAVY_DURATION });
-        break;
-      case 'roll':
-        f.setPose('roll');
-        break;
-      case 'hurt':
-        f.setPose('hurt');
-        break;
-      case 'block':
-        f.setPose('block');
-        break;
-      case 'jump':
-        f.setPose('jump');
-        break;
-      case 'fall':
-        f.setPose('fall');
-        break;
-      case 'run':
-        f.setPose('run');
-        break;
-      default:
-        f.setPose('idle');
-    }
-    // Die Laufanimation läuft mit der Geschwindigkeit der Figur.
-    f.update(dt, this.state === 'run' ? SPRINT_SPEED / WALK_SPEED : 1);
+    const poses = {
+      attack: 'attack',
+      heavy: 'heavy',
+      roll: 'roll',
+      hurt: 'hurt',
+      block: 'block',
+      jump: 'jump',
+      fall: 'fall',
+      run: 'run',
+      draw: 'block',
+    };
+    const pose = poses[this.state] ?? 'idle';
+    if (pose === 'attack') f.setPose('attack', { duration: this.#attackDuration() });
+    else if (pose === 'heavy') f.setPose('heavy', { duration: HEAVY_DURATION });
+    else f.setPose(pose);
+    f.update(dt, this.state === 'run' ? RUN_ANIM_SPEED : 1);
   }
 
   #placeGroup() {
@@ -477,7 +524,7 @@ export class Player {
 }
 
 /**
- * Winkel weich in Richtung eines Zielwinkels bewegen (kürzester Weg).
+ * Winkel weich in Richtung eines Zielwinkels drehen (kürzester Weg).
  * @param {number} a
  * @param {number} b
  * @param {number} t 0..1

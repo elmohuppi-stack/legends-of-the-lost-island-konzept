@@ -115,7 +115,9 @@ body {
   transform: translateX(-50%);
   font-size: 13px;
   opacity: 0.75;
-  white-space: nowrap;
+  width: 92vw;
+  text-align: center;
+  white-space: normal;
 }
 
 #fade {
@@ -129,4 +131,113 @@ body {
 
 #fade.visible {
   opacity: 1;
+}
+
+/* Menü-Overlay (Dialog, Laden, Inventar, Aufgaben, Pause) */
+#panels {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 12, 18, 0.6);
+  color: #f3efe4;
+  font:
+    15px/1.4 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+#panels[hidden] {
+  display: none !important;
+}
+#panels[data-panel='dialog'] {
+  align-items: flex-end;
+  padding-bottom: 6vh;
+}
+#panels .box {
+  background: rgba(29, 39, 51, 0.96);
+  border: 1px solid #5a6b7f;
+  border-radius: 10px;
+  padding: 18px 22px;
+  width: min(640px, 92vw);
+  max-height: 86vh;
+  overflow: auto;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+#panels h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  color: #ffd98a;
+}
+#panels h3 {
+  margin: 14px 0 6px;
+  font-size: 15px;
+  color: #9fd3ff;
+}
+#panels p {
+  margin: 0 0 12px;
+}
+#panels button {
+  font: inherit;
+  color: #f3efe4;
+  background: #2c3c50;
+  border: 1px solid #5a6b7f;
+  border-radius: 6px;
+  padding: 6px 12px;
+  margin: 3px 4px 3px 0;
+  cursor: pointer;
+}
+#panels button:hover:not(:disabled) {
+  background: #3a5069;
+}
+#panels button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#panels .choices button {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+#panels ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+#panels li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid #3a4858;
+}
+#panels li > span:first-child {
+  flex: 1;
+}
+#panels .price,
+#panels .muted {
+  color: #a9b6c6;
+  font-size: 13px;
+}
+#panels .swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid #0008;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+#panels .row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+#panels input[type='range'] {
+  width: 180px;
+  vertical-align: middle;
 }

@@ -1,0 +1,20 @@
+{
+  "smith": {
+    "title": "Gerdas Schmiede",
+    "items": [
+      "rostiges_schwert",
+      "eisenschwert",
+      "streitaxt",
+      "lederwams",
+      "kettenhemd",
+      "holzschild",
+      "wappenschild",
+      "lederkappe",
+      "eisenhelm"
+    ]
+  },
+  "merchant": {
+    "title": "Hakons Waren",
+    "items": ["jagdbogen", "pfeil", "heiltrank", "umhang_des_waldes", "holzschild"]
+  }
+}

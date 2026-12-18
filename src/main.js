@@ -1,104 +1,595 @@
 import * as THREE from 'three';
 import { Game } from './engine/Game.js';
 import { Physics } from './engine/Physics.js';
-import { ThirdPersonCamera } from './engine/ThirdPersonCamera.js';
+import { ThirdPersonCamera, MOUSE_SENSITIVITY } from './engine/ThirdPersonCamera.js';
 import { createEnvironment } from './world/Environment.js';
 import { Level } from './world/Level.js';
-import { Player } from './characters/Player.js';
+import { Player, ARROW_SPEED } from './characters/Player.js';
 import { CombatSystem } from './combat/CombatSystem.js';
+import { Arrows } from './combat/Arrows.js';
 import { Effects } from './effects/Effects.js';
 import { Sound } from './audio/Sound.js';
 import { Hud } from './ui/Hud.js';
 import { Debug } from './ui/Debug.js';
+import { Ui } from './ui/Ui.js';
+import { loadSettings, saveSettings } from './ui/Settings.js';
+import { GameState } from './gameplay/GameState.js';
+import { DialogRunner } from './gameplay/Dialog.js';
+import { rollLoot } from './gameplay/Loot.js';
+import { slotFor } from './gameplay/Inventory.js';
+import { PALETTES, PALETTE_LABELS, resolveColors, cycleLook } from './gameplay/Appearance.js';
+import { buildSave, applySave } from './save/Save.js';
+import { writeSave, readSave, takePendingLoad, requestLoadAfterReload } from './save/SaveStore.js';
+import itemsData from './data/items.json';
+import enemyData from './data/enemies.json';
+import lootData from './data/loot.json';
+import questData from './data/quests.json';
+import dialogData from './data/dialogs.json';
+import shopData from './data/shops.json';
+import worldData from './data/world.json';
 
 const RESPAWN_DELAY = 2.5;
 const ENEMY_NEAR_RANGE = 6;
-const CHEST_GOLD = 25;
+const AUTOSAVE_INTERVAL = 120;
+const BUY_MARKUP = 1.5;
+const SELL_RATE = 0.5;
+const SLOT_IDS = ['slot-1', 'slot-2', 'slot-3', 'auto'];
+const LOOK_KEYS = Object.keys(PALETTES);
+const STAGES_READY = ['ready', 'cleared', 'deed'];
+const SKILL_NAMES = { oneHanded: 'Einhand', bow: 'Bogen', block: 'Blocken', sneak: 'Schleichen' };
+const SLOT_LABELS = {
+  melee: 'Nahkampf',
+  ranged: 'Fernkampf',
+  shield: 'Schild',
+  armor: 'Rüstung',
+  helm: 'Helm',
+  cape: 'Umhang',
+};
 
 /**
- * Einstiegspunkt. Phase 1: Landschaft, Spielerfigur mit Schwert,
- * ein Goblin-Lager, Truhe, Kisten, HUD und Tod mit Neustart.
+ * Einstiegspunkt. Phase 2: Dorf mit Dialogen, Handel, Quests, Inventar,
+ * Fertigkeiten, Gegner-Arten, Pfeile und Speichern in IndexedDB.
  */
 async function boot() {
   const canvas = document.getElementById('game');
   const fpsElement = document.getElementById('fps');
+
+  // Ladeanforderung nach einem Neustart: Spielzustand zuerst wiederherstellen.
+  const questEvents = [];
+  const state = new GameState({
+    items: itemsData,
+    quests: questData,
+    onQuestEvent: (e) => questEvents.push(e),
+  });
+  const pendingSlot = takePendingLoad();
+  let savedPlayer = null;
+  let loadFailed = false;
+  if (pendingSlot) {
+    const data = await readSave(pendingSlot).catch(() => undefined);
+    if (data) savedPlayer = applySave(data, state);
+    else loadFailed = true;
+  }
 
   const physics = await Physics.create();
   const game = new Game(canvas);
   const { scene, camera, input, bus } = game;
   createEnvironment(scene);
 
-  const level = new Level({ scene, physics });
-  const player = new Player({ scene, input, bus });
-  player.respawn(level.spawn);
-  const effects = new Effects(scene);
+  const settings = loadSettings();
   const sound = new Sound(bus);
+  sound.setVolume(settings.volume);
+
+  const level = new Level({ scene, physics, world: worldData, enemyData, state });
+  const player = new Player({ scene, input, bus, colors: resolveColors(state.appearance) });
+  const arrows = new Arrows(scene);
+  const effects = new Effects(scene);
   const hud = new Hud();
+  const ui = new Ui();
   const tpCam = new ThirdPersonCamera(camera);
+  tpCam.sensitivity = MOUSE_SENSITIVITY * settings.sensitivity;
+  const debug = new Debug(bus, fpsElement);
+
+  // Zustand des Menüs und der Spielfigur.
+  let selectRanged = false;
+  let activeDialog = null;
+  let shopName = null;
+  let dead = false;
+  let respawnTimer = 0;
+  let autosaveTimer = 0;
+  const slotInfo = SLOT_IDS.map((id) => ({ id, savedAt: null }));
+
+  const toast = (text) => hud.toast(text);
+
+  /** Ausrüstung und Fertigkeiten aus dem Inventar in die Spielfigur übernehmen. */
+  const syncLoadout = () => {
+    const inv = state.inventory;
+    const sk = state.skills;
+    player.setLoadout({
+      melee: inv.meleeKind(),
+      meleeDamage: inv.meleeDamage(),
+      ranged: selectRanged && Boolean(inv.equipped.ranged),
+      rangedDamage: inv.rangedDamage(),
+      hasShield: Boolean(inv.equipped.shield),
+      blockValue: inv.blockValue(),
+      armor: inv.armorValue(),
+      oneHandedMult: sk.oneHandedMult(),
+      bowMult: sk.bowMult(),
+      blockBonus: sk.blockBonus(),
+      sneakSightMult: sk.sneakSightMult(),
+    });
+    player.outfit.apply(inv.equipped, itemsData);
+    player.figure.recolor(resolveColors(state.appearance));
+    player.stats.maxHp = sk.maxHp();
+  };
+
+  const gainXp = (skill, amount) => {
+    if (!amount) return;
+    if (state.skills.addXp(skill, amount)) {
+      toast(`${SKILL_NAMES[skill]} steigt auf Stufe ${state.skills.level(skill)}`);
+      syncLoadout();
+    }
+  };
+
+  /** Beute würfeln, dem Beutel gutschreiben, Text für die Meldung zurückgeben. */
+  const grantLoot = (tableId) => {
+    const drop = rollLoot(lootData[tableId], Math.random);
+    const inv = state.inventory;
+    inv.gold += drop.gold;
+    const names = drop.gold ? [`${drop.gold} Gold`] : [];
+    for (const it of drop.items) {
+      inv.add(it.id, it.count);
+      names.push(`${itemsData[it.id].name}${it.count > 1 ? ` ×${it.count}` : ''}`);
+    }
+    return names;
+  };
+
+  const onEnemyKilled = (enemy, { unaware, source }) => {
+    state.registerKill(enemy.type);
+    state.world.set(`defeated:${enemy.id}`, true);
+    const messages = [];
+    if (level.campDefeated() && !state.world.get('goblin_camp_cleared')) {
+      state.world.set('goblin_camp_cleared', true);
+      messages.push('Das Goblin-Lager ist geschlagen.');
+    }
+    const names = grantLoot(enemy.config.loot);
+    if (names.length) messages.push(`Beute: ${names.join(', ')}`);
+    if (messages.length) toast(messages.join(' · '));
+    gainXp(source === 'arrow' ? 'bow' : 'oneHanded', enemy.config.xp);
+    if (unaware) gainXp('sneak', Math.ceil(enemy.config.xp / 2));
+    state.refresh();
+  };
+
   const combat = new CombatSystem({
     player,
-    getGoblins: () => level.goblins,
+    getEnemies: () => level.enemies,
     crates: level.crates,
     bus,
     game,
     effects,
+    onKill: onEnemyKilled,
+    onXp: gainXp,
   });
-  const debug = new Debug(bus, fpsElement);
-
-  let gold = 0;
-  let respawnTimer = 0;
-  let dead = false;
 
   bus.on('player:died', () => {
     dead = true;
     respawnTimer = RESPAWN_DELAY;
     hud.setFade(true);
   });
+  bus.on('player:blocked', () => gainXp('block', 2));
 
-  // Spieler: Bewegung, Kampf, Ausweichen.
-  game.addSystem({
-    update(dt) {
-      const enemyNear = level.goblins.some(
-        (g) => g.alive && Math.hypot(g.x - player.x, g.z - player.z) < ENEMY_NEAR_RANGE,
-      );
-      player.update(dt, {
-        cameraYaw: tpCam.yaw,
-        enemyNear,
-        colliders: level.colliders,
-        groundAt: level.groundAt,
+  bus.on('player:shoot', ({ power }) => {
+    const inv = state.inventory;
+    if (inv.count('pfeil') < 1) {
+      toast('Keine Pfeile dabei');
+      return;
+    }
+    inv.remove('pfeil', 1);
+    const dx = -Math.sin(tpCam.yaw);
+    const dz = -Math.cos(tpCam.yaw);
+    player.yaw = Math.atan2(dx, dz);
+    const speed = ARROW_SPEED * (0.55 + 0.45 * power);
+    const p = player.position;
+    const damage = Math.max(
+      1,
+      Math.round(inv.rangedDamage() * state.skills.bowMult() * (0.5 + 0.5 * power)),
+    );
+    arrows.shoot(
+      { x: p.x + dx * 0.6, y: p.y + 1.3, z: p.z + dz * 0.6 },
+      new THREE.Vector3(dx * speed, speed * 0.1, dz * speed),
+      damage,
+    );
+  });
+
+  // --- Dialog, Handel, Truhen, Erz und Pilze -------------------------------
+
+  const openChest = (chest) => {
+    if (!chest.open()) return;
+    bus.emit('chest:opened');
+    state.world.set(`chest:${chest.id}`, true);
+    const names = grantLoot(chest.lootId);
+    toast(names.length ? `Beute: ${names.join(', ')}` : 'Die Truhe ist leer.');
+    state.refresh();
+  };
+
+  const takePickup = (pickup) => {
+    state.inventory.add(pickup.item, 1);
+    state.world.set(`taken:${pickup.id}`, true);
+    level.takePickup(pickup.id);
+    toast(`${itemsData[pickup.item].name} aufgenommen`);
+    state.refresh();
+  };
+
+  const closeUi = () => {
+    activeDialog = null;
+    shopName = null;
+    ui.close();
+  };
+
+  const showDialog = () => {
+    const cur = activeDialog.runner.current();
+    ui.dialog({ speaker: activeDialog.npc.name, text: cur.text, choices: cur.choices });
+  };
+
+  const openDialog = (npc) => {
+    const dialog = dialogData[npc.id];
+    if (!dialog) {
+      toast(`${npc.name} hat im Moment nichts zu sagen.`);
+      return;
+    }
+    activeDialog = { npc, runner: new DialogRunner(dialog, state) };
+    showDialog();
+  };
+
+  const chooseDialog = (index) => {
+    if (!activeDialog) return;
+    const { actions, done } = activeDialog.runner.choose(index);
+    const shop = actions.find((a) => a.type === 'shop');
+    if (shop) {
+      activeDialog = null;
+      openShop(shop.name);
+      return;
+    }
+    if (done) closeUi();
+    else showDialog();
+  };
+
+  const buyPrice = (id) => Math.ceil(itemsData[id].value * BUY_MARKUP);
+  const sellPrice = (id) => Math.floor(itemsData[id].value * SELL_RATE);
+
+  const showShop = () => {
+    const def = shopData[shopName];
+    const inv = state.inventory;
+    const sell = [...inv.bag.entries()]
+      .filter(([id, n]) => n > 0 && itemsData[id].type !== 'quest')
+      .map(([id, n]) => ({ id, name: itemsData[id].name, count: n, price: sellPrice(id) }));
+    ui.shop({
+      title: def.title,
+      gold: inv.gold,
+      buy: def.items.map((id) => ({ id, name: itemsData[id].name, price: buyPrice(id) })),
+      sell,
+    });
+  };
+
+  const openShop = (name) => {
+    shopName = name;
+    showShop();
+  };
+
+  const buy = (id) => {
+    const inv = state.inventory;
+    const price = buyPrice(id);
+    if (inv.gold < price) {
+      toast('Dafür reicht dein Gold nicht.');
+      return;
+    }
+    inv.gold -= price;
+    inv.add(id, 1);
+    showShop();
+  };
+
+  const sell = (id) => {
+    const inv = state.inventory;
+    if (!inv.remove(id, 1)) return;
+    inv.gold += sellPrice(id);
+    showShop();
+  };
+
+  const showInventory = () => {
+    const inv = state.inventory;
+    const slots = Object.keys(SLOT_LABELS).map((slot) => ({
+      slot,
+      label: SLOT_LABELS[slot],
+      name: inv.equipped[slot] ? itemsData[inv.equipped[slot]].name : null,
+    }));
+    const bag = [...inv.bag.entries()]
+      .filter(([, n]) => n > 0)
+      .map(([id, n]) => {
+        const def = itemsData[id];
+        return {
+          id,
+          name: def.name,
+          count: n,
+          description: def.description,
+          equipable: Boolean(slotFor(def)),
+          usable: def.type === 'potion',
+        };
       });
-    },
-  });
+    ui.inventory({ gold: inv.gold, slots, bag });
+  };
 
-  // Interaktion mit der Truhe.
+  const equip = (id) => {
+    state.inventory.equip(id);
+    syncLoadout();
+    showInventory();
+  };
+
+  const unequip = (slot) => {
+    state.inventory.unequip(slot);
+    syncLoadout();
+    showInventory();
+  };
+
+  const useItem = (id) => {
+    const def = itemsData[id];
+    if (def.type !== 'potion') return;
+    if (player.stats.hp >= player.stats.maxHp) {
+      toast('Du bist schon bei vollen Kräften.');
+      return;
+    }
+    state.inventory.remove(id, 1);
+    player.stats.heal(def.heal ?? 0);
+    toast(`+${def.heal} Leben`);
+    showInventory();
+  };
+
+  const showQuests = () => {
+    const entries = [...state.quests.state.keys()].map((id) => ({
+      title: questData[id].title,
+      text: state.quests.textOf(id),
+      done: state.quests.stageOf(id) === 'done',
+    }));
+    ui.quests(entries);
+  };
+
+  const showPause = () => {
+    ui.pause({
+      slots: slotInfo,
+      settings,
+      look: LOOK_KEYS.map((key) => ({
+        key,
+        label: PALETTE_LABELS[key],
+        color: PALETTES[key][state.appearance[key]],
+      })),
+    });
+  };
+
+  const refreshSlots = async () => {
+    for (const slot of slotInfo) {
+      const data = await readSave(slot.id).catch(() => undefined);
+      slot.savedAt = data?.savedAt ?? null;
+    }
+    if (ui.current === 'pause') showPause();
+  };
+
+  const openPause = () => {
+    activeDialog = null;
+    showPause();
+    refreshSlots();
+  };
+
+  const saveTo = async (slot, quiet = false) => {
+    try {
+      await writeSave(slot, buildSave(state, player));
+      if (!quiet) toast('Spielstand gespeichert');
+    } catch (err) {
+      console.warn('Speichern fehlgeschlagen', err);
+      if (!quiet) toast('Speichern hat nicht geklappt');
+    }
+  };
+
+  ui.onAction = (action, data) => {
+    switch (action) {
+      case 'choose':
+        chooseDialog(Number(data.index));
+        break;
+      case 'buy':
+        buy(data.id);
+        break;
+      case 'sell':
+        sell(data.id);
+        break;
+      case 'equip':
+        equip(data.id);
+        break;
+      case 'unequip':
+        unequip(data.slot);
+        break;
+      case 'use':
+        useItem(data.id);
+        break;
+      case 'close':
+      case 'resume':
+        closeUi();
+        break;
+      case 'save':
+        saveTo(data.slot).then(refreshSlots);
+        break;
+      case 'load':
+        requestLoadAfterReload(data.slot);
+        location.reload();
+        break;
+      case 'look':
+        state.appearance = cycleLook(state.appearance, data.key, Number(data.step));
+        syncLoadout();
+        showPause();
+        break;
+      case 'sens':
+        settings.sensitivity = Number(data.value);
+        tpCam.sensitivity = MOUSE_SENSITIVITY * settings.sensitivity;
+        saveSettings(settings);
+        break;
+      case 'volume':
+        settings.volume = Number(data.value);
+        sound.setVolume(settings.volume);
+        saveSettings(settings);
+        break;
+      default:
+        break;
+    }
+  };
+
+  /** Nächstes Ding, mit dem E etwas tut. */
+  const nearest = () => {
+    const p = player.position;
+    let best = null;
+    let bestDist = Infinity;
+    for (const it of level.interactables()) {
+      if (it.kind === 'chest' && it.ref.opened) continue;
+      const d = Math.hypot(it.x - p.x, it.z - p.z);
+      if (d <= it.reach && d < bestDist) {
+        best = it;
+        bestDist = d;
+      }
+    }
+    return best;
+  };
+
+  const promptFor = (it) => {
+    if (it.kind === 'npc') return `E  Mit ${it.ref.name} sprechen`;
+    if (it.kind === 'chest') return 'E  Truhe öffnen';
+    return `E  ${itemsData[it.ref.item].name} aufnehmen`;
+  };
+
+  const interact = (it) => {
+    if (it.kind === 'npc') openDialog(it.ref);
+    else if (it.kind === 'chest') openChest(it.ref);
+    else takePickup(it.ref);
+  };
+
+  /** Tasten für Menüs und Waffenwahl, auch wenn ein Menü offen ist. */
+  const controls = () => {
+    if (input.wasPressed('Escape')) {
+      if (ui.current === 'dialog') {
+        // Im Gespräch schließt Esc nichts; die Antworten beenden es.
+      } else if (ui.modal) closeUi();
+      else openPause();
+    }
+    if (input.wasPressed('KeyI')) {
+      if (ui.current === 'inventory') closeUi();
+      else if (!ui.modal) showInventory();
+    }
+    if (input.wasPressed('KeyJ')) {
+      if (ui.current === 'quests') closeUi();
+      else if (!ui.modal) showQuests();
+    }
+    if (ui.current === 'dialog') {
+      for (let d = 1; d <= 9; d++) {
+        if (!input.wasPressed(`Digit${d}`)) continue;
+        const choice = activeDialog.runner.current().choices[d - 1];
+        if (choice) chooseDialog(choice.index);
+        break;
+      }
+    } else if (!ui.modal) {
+      if (input.wasPressed('Digit1')) setRanged(false);
+      if (input.wasPressed('Digit2')) setRanged(true);
+      if (input.wasPressed('KeyE')) {
+        const it = nearest();
+        if (it) interact(it);
+      }
+    }
+  };
+
+  const setRanged = (on) => {
+    selectRanged = on;
+    syncLoadout();
+  };
+
+  /** Quest-Markierungen über den Dorfbewohnern. */
+  const updateMarks = () => {
+    for (const npc of level.npcs) {
+      let mark = 'none';
+      for (const [qid, q] of Object.entries(questData)) {
+        if (q.giver !== npc.id) continue;
+        const stage = state.quests.stageOf(qid);
+        if (stage === undefined) mark = mark === 'ready' ? mark : 'offer';
+        else if (STAGES_READY.includes(stage)) mark = 'ready';
+      }
+      npc.setMark(mark);
+    }
+  };
+
+  const drainQuestEvents = () => {
+    while (questEvents.length) {
+      const e = questEvents.shift();
+      const title = questData[e.quest].title;
+      if (e.type === 'started') toast(`Neue Aufgabe: ${title}`);
+      else if (e.type === 'stage') toast(`Aufgabe aktualisiert: ${title}`);
+      else if (e.type === 'completed') toast(`Aufgabe erledigt: ${title}`);
+    }
+  };
+
+  const respawn = () => {
+    dead = false;
+    level.onPlayerRespawn();
+    combat.reset();
+    arrows.clear();
+    player.respawn(level.spawn, state.skills.maxHp());
+    syncLoadout();
+    hud.setFade(false);
+    toast('Du erwachst am Startpunkt');
+  };
+
+  // Startzustand: gespeicherte Figur oder Startpunkt.
+  if (savedPlayer) {
+    player.respawn(
+      { x: savedPlayer.x, z: savedPlayer.z, groundY: level.groundAt(savedPlayer.x, savedPlayer.z) },
+      state.skills.maxHp(),
+    );
+    player.yaw = savedPlayer.yaw;
+    player.stats.hp = Math.max(1, Math.min(savedPlayer.hp, player.stats.maxHp));
+  } else {
+    player.respawn(level.spawn, state.skills.maxHp());
+  }
+  syncLoadout();
+  if (savedPlayer) toast('Spielstand geladen');
+  else if (loadFailed) toast('Kein Spielstand gefunden');
+
+  // --- Systeme in Reihenfolge ----------------------------------------------
+
   game.addSystem({
     update(dt) {
-      level.chest.update(dt);
-      const p = player.position;
-      if (level.chest.canInteract(p) && !dead) {
-        hud.setPrompt('E  Truhe öffnen');
-        if (input.wasPressed('KeyE') && level.chest.open()) {
-          gold += CHEST_GOLD;
-          bus.emit('chest:opened');
-          hud.toast(`Du findest ${CHEST_GOLD} Gold!`);
-        }
-      } else {
-        hud.setPrompt(null);
+      controls();
+      if (!ui.modal) {
+        const p = player.position;
+        const enemyNear = level.enemies.some(
+          (e) => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < ENEMY_NEAR_RANGE,
+        );
+        player.update(dt, {
+          cameraYaw: tpCam.yaw,
+          enemyNear,
+          colliders: level.colliders,
+          groundAt: level.groundAt,
+        });
+        level.updateEnemies(dt, {
+          player: player.position,
+          playerDead: player.stats.isDead,
+          stealth: { sneaking: player.sneaking, noisy: player.noisy },
+          sneakMult: state.skills.sneakSightMult(),
+        });
+        combat.update(dt);
+        arrows.update(dt, {
+          targets: () => level.enemies,
+          groundAt: level.groundAt,
+          colliders: level.colliders,
+          onHit: (enemy, damage) =>
+            combat.hitEnemy(enemy, damage, { source: 'arrow', from: player.position }),
+        });
       }
+      for (const npc of level.npcs) npc.update(dt);
+      for (const chest of level.chests) chest.update(dt);
     },
   });
 
-  // Goblins und Kampf.
-  game.addSystem({
-    update(dt) {
-      for (const g of level.goblins) {
-        g.update(dt, { player: player.position, playerDead: player.stats.isDead });
-      }
-      combat.update(dt);
-    },
-  });
-
-  // Physik für Kisten.
   game.addSystem({
     update(dt) {
       physics.step(dt);
@@ -106,7 +597,6 @@ async function boot() {
     },
   });
 
-  // Kamera, Effekte, HUD und Neustart nach dem Tod.
   game.addSystem({
     update(dt) {
       tpCam.update(dt, {
@@ -117,17 +607,22 @@ async function boot() {
         mouse: { dx: input.mouseDelta.x, dy: input.mouseDelta.y, locked: input.locked },
       });
       effects.update(dt);
-      hud.update(player.stats, gold);
+      hud.update(player.stats, state.inventory.gold);
       hud.tick(dt);
+
+      updateMarks();
+      drainQuestEvents();
+      const near = !ui.modal ? nearest() : null;
+      hud.setPrompt(near ? promptFor(near) : null);
 
       if (dead) {
         respawnTimer -= dt;
-        if (respawnTimer <= 0) {
-          dead = false;
-          level.reset();
-          player.respawn(level.spawn);
-          hud.setFade(false);
-          hud.toast('Du erwachst am Startpunkt');
+        if (respawnTimer <= 0) respawn();
+      } else if (!ui.modal) {
+        autosaveTimer += dt;
+        if (autosaveTimer >= AUTOSAVE_INTERVAL) {
+          autosaveTimer = 0;
+          saveTo('auto', true);
         }
       }
     },
@@ -162,7 +657,9 @@ async function boot() {
   window.__game = game; // für Konsole und Tests
   window.__level = level;
   window.__player = player;
+  window.__state = state;
   window.__sound = sound;
+  window.__cam = tpCam;
 }
 
 boot().catch((err) => {

@@ -1,0 +1,184 @@
+{
+  "elder": {
+    "start": "root",
+    "nodes": {
+      "root": {
+        "text": "Die Goblins aus dem Norden machen uns das Leben schwer. Kannst du etwas tun?",
+        "choices": [
+          { "text": "Was weißt du über die Goblins?", "next": "info" },
+          {
+            "text": "Ich kümmere mich darum.",
+            "if": "!quest:goblin_threat",
+            "do": ["quest:start:goblin_threat"],
+            "next": "accepted"
+          },
+          { "text": "Das Lager ist leer.", "if": "quest:goblin_threat=cleared", "next": "cleared" },
+          {
+            "text": "Ich habe den alten Landbrief gefunden.",
+            "if": "quest:goblin_threat=deed",
+            "next": "deed"
+          },
+          { "text": "Auf Wiedersehen.", "next": "end" }
+        ]
+      },
+      "info": {
+        "text": "Sie wohnen im Lager östlich vom Weg. Die Alten sagen, ihnen gehörte einmal das Land am Hang.",
+        "choices": [{ "text": "Zurück.", "next": "root" }]
+      },
+      "accepted": {
+        "text": "Dann geh. Sieh dich im Lager um, vielleicht findest du den Grund für ihre Wut.",
+        "choices": [{ "text": "Bis gleich.", "next": "end" }]
+      },
+      "cleared": {
+        "text": "Sie sind fort? Das Dorf dankt dir. Hier ist dein Lohn.",
+        "choices": [
+          {
+            "text": "Gern geschehen.",
+            "do": ["quest:complete:goblin_threat", "gold+80", "xp:oneHanded+30"],
+            "next": "end"
+          }
+        ]
+      },
+      "deed": {
+        "text": "Der Landbrief! Dann war das Land nie unseres. Was sollen wir damit tun?",
+        "choices": [
+          {
+            "text": "Gib es den Goblins zurück.",
+            "do": [
+              "flag:goblins_peace=true",
+              "quest:complete:goblin_threat",
+              "gold+60",
+              "xp:oneHanded+20"
+            ],
+            "next": "peace"
+          },
+          {
+            "text": "Behalte das Land für das Dorf.",
+            "do": [
+              "flag:elder_covered=true",
+              "quest:complete:goblin_threat",
+              "gold+40",
+              "xp:oneHanded+20"
+            ],
+            "next": "covered"
+          }
+        ]
+      },
+      "peace": {
+        "text": "Ein unbequemer Frieden ist besser als Blut. Nimm diesen Dank an.",
+        "choices": [{ "text": "Lebt wohl.", "next": "end" }]
+      },
+      "covered": {
+        "text": "Manches muss man für sein Dorf behalten. Dein Lohn ist ehrlich verdient.",
+        "choices": [{ "text": "Lebt wohl.", "next": "end" }]
+      },
+      "end": { "text": "Pass auf dich auf, Fremder.", "choices": [] }
+    }
+  },
+  "smith": {
+    "start": "root",
+    "nodes": {
+      "root": {
+        "text": "Die Esse frisst Erz wie ein Drache. Willst du etwas?",
+        "choices": [
+          {
+            "text": "Ich soll Erz für dich holen.",
+            "if": "!quest:ore_for_smith",
+            "do": ["quest:start:ore_for_smith"],
+            "next": "accepted"
+          },
+          { "text": "Ich habe das Erz.", "if": "quest:ore_for_smith=ready", "next": "deliver" },
+          { "text": "Zeig mir deine Waren.", "do": ["shop:smith"] },
+          { "text": "Bis dann.", "next": "end" }
+        ]
+      },
+      "accepted": {
+        "text": "Gut. Das Erz liegt am Steinbruch im Osten. Sei vorsichtig.",
+        "choices": [{ "text": "Mach ich.", "next": "end" }]
+      },
+      "deliver": {
+        "text": "Hervorragend! Dafür schmiede ich dir etwas Feines.",
+        "choices": [
+          {
+            "text": "Danke.",
+            "do": [
+              "item:eisenerz-3",
+              "item:eisenschwert+1",
+              "quest:complete:ore_for_smith",
+              "xp:oneHanded+15"
+            ],
+            "next": "end"
+          }
+        ]
+      },
+      "end": { "text": "Komm wieder, wenn du etwas brauchst.", "choices": [] }
+    }
+  },
+  "mira": {
+    "start": "root",
+    "nodes": {
+      "root": {
+        "text": "Der Eintopf braucht Waldpilze. Drei sollten reichen.",
+        "choices": [
+          {
+            "text": "Ich suche sie für dich.",
+            "if": "!quest:mushroom_stew",
+            "do": ["quest:start:mushroom_stew"],
+            "next": "accepted"
+          },
+          { "text": "Ich habe die Pilze.", "if": "quest:mushroom_stew=ready", "next": "deliver" },
+          { "text": "Schönes Dorf hast du.", "next": "chat" }
+        ]
+      },
+      "accepted": {
+        "text": "Sie wachsen am Waldrand, westlich vom Dorf.",
+        "choices": [{ "text": "Bis später.", "next": "end" }]
+      },
+      "deliver": {
+        "text": "Oh, prächtig! Dafür gibt es einen Beutel Heiltränke aus dem Dorf.",
+        "choices": [
+          {
+            "text": "Gern.",
+            "do": ["item:pilz-3", "item:heiltrank+2", "gold+15", "quest:complete:mushroom_stew"],
+            "next": "end"
+          }
+        ]
+      },
+      "chat": {
+        "text": "Ruhig ist es hier. Seit die Goblins nicht mehr so frech sind, schlafe ich besser.",
+        "choices": [{ "text": "Danke.", "next": "end" }]
+      },
+      "end": { "text": "Ich muss den Topf rühren.", "choices": [] }
+    }
+  },
+  "merchant": {
+    "start": "root",
+    "nodes": {
+      "root": {
+        "text": "Gold gegen Waren, mein Freund. Pfeile, Tränke, was du brauchst.",
+        "choices": [
+          { "text": "Zeig mir deine Waren.", "do": ["shop:merchant"] },
+          { "text": "Bis dann.", "next": "end" }
+        ]
+      },
+      "end": { "text": "Komm wieder.", "choices": [] }
+    }
+  },
+  "guard": {
+    "start": "root",
+    "nodes": {
+      "root": {
+        "text": "Halt. Hier ist das Dorf, und wir passen auf. Die Goblins haben uns genug Ärger gemacht.",
+        "choices": [
+          { "text": "Alles ruhig?", "next": "calm" },
+          { "text": "Weiter.", "next": "end" }
+        ]
+      },
+      "calm": {
+        "text": "Ruhig, seit du hier bist. Der Schmied ist gut, die Händlerin auch.",
+        "choices": [{ "text": "Danke.", "next": "end" }]
+      },
+      "end": { "text": "Gute Reise.", "choices": [] }
+    }
+  }
+}

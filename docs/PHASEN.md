@@ -84,20 +84,20 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 
 ### Systeme
 
-- [ ] **Inventar** (Datenmodell + UI), Items aus JSON
-- [ ] **Ausrüstung:** Slots → Sockets, sichtbar an der Figur (Helm, Rüstung, Schild, Waffe, Umhang)
-- [ ] **Charaktereditor** (Kopf, Frisur, Farben)
-- [ ] **Waffen:** Schwert, Axt/Keule, Bogen (Projektile, Zielen), Schild
-- [ ] **Drei Gegnertypen:** Goblin (flieht/holt Verstärkung), Skelettkrieger (blockt), Troll (schwer, telegrafiert)
-- [ ] **Wahrnehmung** (Sicht/Gehör) und **Gruppenlogik** (Angriffs-Token)
-- [ ] **Loot-Tabellen** für Gegner und Truhen
-- [ ] **Fertigkeiten durch Nutzung** (Einhand, Bogen, Blocken, Schwere Rüstung, Schleichen) + Gesamtlevel
-- [ ] **NPCs** mit einfachen Dialogbäumen (JSON), Händler mit Kauf/Verkauf
-- [ ] **Quest-System** (datengetrieben, Event-basiert), Questlog-UI, Questmarker
-- [ ] **WorldState-Flags** (Grundlage für Phase 3/4)
-- [ ] **Speichern & Laden** (IndexedDB, Versionierung, Autosave)
-- [ ] Pausemenü, Einstellungen (Mausempfindlichkeit, Lautstärke, Grafikqualität)
-- [ ] Unit-Tests für Inventar, Quests, Skills, Save
+- [x] **Inventar** (Datenmodell + UI), Items aus JSON
+- [x] **Ausrüstung:** Slots → Sockets, sichtbar an der Figur (Helm, Rüstung, Schild, Waffe, Umhang). Im Spiel geprüft: Helm und Schwert
+- [x] **Charaktereditor** (Farben für Haut, Haare, Kleidung, Hose im Pausenmenü). Kopfform und Frisur fehlen noch
+- [x] **Waffen:** Schwert und Bogen (Pfeile, Schussbahn mit Schwerkraft). Axt ist modelliert, im Spiel nicht geprüft. Schild und Blocken sind umgesetzt, im Spiel nicht geprüft
+- [x] **Drei Gegnertypen:** Goblin (flieht bei wenig Leben, alarmiert Kameraden), Skelettkrieger (blockt Schläge von vorn), Troll (schwer, telegrafiert mit rotem Ring). Im Spiel geprüft: Goblin und Skelett. Troll nur per Logik-Test
+- [x] **Wahrnehmung** (Sicht/Gehör, Schleichen halbiert die Sicht) und **Gruppenlogik** (höchstens zwei Angriffs-Token)
+- [x] **Loot-Tabellen** für Gegner und Truhen (Zufall über injizierten RNG)
+- [x] **Fertigkeiten durch Nutzung** (Einhand, Bogen, Blocken, Schleichen) + Gesamtlevel. Schwere Rüstung fehlt noch
+- [x] **NPCs** mit Dialogbäumen (JSON), Händler mit Kauf/Verkauf (Kaufen im Spiel geprüft)
+- [x] **Quest-System** (datengetrieben, Event-basiert), Questlog-UI (J), Questmarker über den NPCs
+- [x] **WorldState-Flags** (Truhen, Gegner, Fundorte, Quest-Stände)
+- [x] **Speichern & Laden** (IndexedDB, Versionierung, Slots 1–3 und Autospeicher). Speichern und Laden im Spiel geprüft. Autospeicher nach 120 s ist eingebaut, aber nicht gemessen
+- [x] Pausenmenü (Esc), Einstellungen (Mausempfindlichkeit, Lautstärke, Aussehen). Grafikqualität fehlt noch
+- [x] Unit-Tests für Inventar, Quests, Skills, Dialog, Loot, Wahrnehmung, Angriffs-Token, Save, Aussehen (68 Tests)
 
 ### Inhalt (Testgebiet)
 
@@ -107,6 +107,16 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 ### Fertig, wenn
 
 - Der Spieler kann eine Quest annehmen, auf zwei Wegen lösen, Belohnung erhalten, neue Ausrüstung **sichtbar** anlegen, speichern und den Stand nach Neuladen fortsetzen.
+
+**Stand:** Annehmen, Belohnung, Ausrüstung anlegen, speichern und nach Neuladen fortsetzen sind im Browser geprüft. Die Quest "Die Goblin-Bedrohung" ist über beide Wege (Kampf im Lager oder Landbrief) durch Tests abgedeckt, aber im Spiel nicht vollständig durchgespielt.
+
+### Umsetzungsnotizen
+
+- Die Gegner laufen über eine Konfiguration aus `src/data/enemies.json`. Die Zustandslogik ist eine reine Funktion (`src/combat/EnemyAI.js`), damit sie testbar bleibt.
+- Die Quest-Regeln stehen als Daten (`quests.json`, `dialogs.json`) und werden über eine kleine Bedingungs- und Effekt-Sprache ausgewertet (`src/gameplay/Conditions.js`).
+- Der Dorfbewohner zeigt einen gelben Marker für eine neue Aufgabe und einen grünen für eine abgeschlossene, die bei ihm abzugeben ist. Welche Stände als "abzugeben" gelten, steht fest im Code (`STAGES_READY` in `src/main.js`).
+- Speichern: Der Spielzustand (`GameState.toJSON`) und die Position der Figur liegen in IndexedDB. Laden startet die Seite neu, damit alle Systeme sauber aus dem Stand starten.
+- Offen für Phase 2: Kopfform und Frisur im Editor, Schwere Rüstung als Fertigkeit, Grafikqualität, eine volle Spielrunde durch beide Quest-Wege, Schild- und Troll-Kampf im Spiel.
 
 ---
 

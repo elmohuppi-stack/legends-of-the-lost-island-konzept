@@ -1,0 +1,183 @@
+{
+  "village": {
+    "x": -22,
+    "z": 0,
+    "radius": 13
+  },
+  "npcs": [
+    {
+      "id": "elder",
+      "name": "Dorfvorsteher Ottmar",
+      "x": -22,
+      "z": -3.5,
+      "yaw": 0,
+      "role": "elder",
+      "colors": {
+        "skin": "#e8b48a",
+        "tunic": "#5c3d7a",
+        "pants": "#2e2e3a",
+        "hair": "#c9c9c9"
+      },
+      "beard": true
+    },
+    {
+      "id": "smith",
+      "name": "Schmiedin Gerda",
+      "x": -16.5,
+      "z": -2,
+      "yaw": -1.2,
+      "role": "smith",
+      "colors": {
+        "skin": "#d9a27a",
+        "tunic": "#7a2e1e",
+        "pants": "#3a2d28",
+        "hair": "#2b1d14"
+      }
+    },
+    {
+      "id": "merchant",
+      "name": "Händler Hakon",
+      "x": -27.5,
+      "z": 2.5,
+      "yaw": 1.4,
+      "role": "merchant",
+      "colors": {
+        "skin": "#f2c49b",
+        "tunic": "#1e7a6a",
+        "pants": "#5a4a2a",
+        "hair": "#7a4a22"
+      }
+    },
+    {
+      "id": "mira",
+      "name": "Bäuerin Mira",
+      "x": -19,
+      "z": 4.5,
+      "yaw": 3.0,
+      "role": "villager",
+      "colors": {
+        "skin": "#f0c8a0",
+        "tunic": "#c4586b",
+        "pants": "#4a3a3a",
+        "hair": "#e0b040"
+      }
+    },
+    {
+      "id": "guard",
+      "name": "Wache Tobias",
+      "x": -24.5,
+      "z": -8.5,
+      "yaw": 0.6,
+      "role": "guard",
+      "colors": {
+        "skin": "#c98e62",
+        "tunic": "#4f5d6e",
+        "pants": "#303640",
+        "hair": "#1e1e1e"
+      }
+    }
+  ],
+  "pickups": [
+    {
+      "id": "ore_1",
+      "item": "eisenerz",
+      "x": -33,
+      "z": -24
+    },
+    {
+      "id": "ore_2",
+      "item": "eisenerz",
+      "x": -36,
+      "z": -20
+    },
+    {
+      "id": "ore_3",
+      "item": "eisenerz",
+      "x": -30,
+      "z": -28
+    },
+    {
+      "id": "mushroom_1",
+      "item": "pilz",
+      "x": -38,
+      "z": 9
+    },
+    {
+      "id": "mushroom_2",
+      "item": "pilz",
+      "x": -41,
+      "z": 3
+    },
+    {
+      "id": "mushroom_3",
+      "item": "pilz",
+      "x": -34,
+      "z": 15
+    },
+    {
+      "id": "mushroom_4",
+      "item": "pilz",
+      "x": -40,
+      "z": -6
+    }
+  ],
+  "chests": [
+    {
+      "id": "chest_village",
+      "x": 10,
+      "z": 6,
+      "yaw": -0.6,
+      "loot": "chest_cave"
+    },
+    {
+      "id": "chest_camp",
+      "x": 16.5,
+      "z": -13.5,
+      "yaw": 0.4,
+      "loot": "chest_camp"
+    }
+  ],
+  "camp": {
+    "x": 15,
+    "z": -11
+  },
+  "enemies": [
+    {
+      "id": "goblin-1",
+      "type": "goblin",
+      "x": 13,
+      "z": -10
+    },
+    {
+      "id": "goblin-2",
+      "type": "goblin",
+      "x": 17,
+      "z": -12
+    },
+    {
+      "id": "goblin-3",
+      "type": "goblin",
+      "x": 15,
+      "z": -8
+    },
+    {
+      "id": "skeleton-1",
+      "type": "skelett",
+      "x": 26,
+      "z": 16
+    },
+    {
+      "id": "skeleton-2",
+      "type": "skelett",
+      "x": 30,
+      "z": 20
+    },
+    {
+      "id": "troll-1",
+      "type": "troll",
+      "x": -4,
+      "z": -38
+    }
+  ],
+  "camp_goblins": ["goblin-1", "goblin-2", "goblin-3"]
+}

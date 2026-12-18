@@ -61,7 +61,13 @@ export class ToyFigure {
 
     this.torso = new THREE.Group();
     this.hips.add(this.torso);
-    this.torso.add(box(tunic, 0.52, 0.56, 0.32, 0.28));
+    this.tunicBox = box(tunic, 0.52, 0.56, 0.32, 0.28);
+    this.torso.add(this.tunicBox);
+
+    // Rücken-Socket für Umhang.
+    this.back = new THREE.Group();
+    this.back.position.set(0, 0.5, -0.19);
+    this.torso.add(this.back);
 
     // Kopf: großer runder Kopf, wie bei Spielzeugfiguren.
     this.head = new THREE.Group();
@@ -147,6 +153,17 @@ export class ToyFigure {
   /** Waffe an der rechten Hand befestigen. @param {THREE.Object3D} object */
   attachRightHand(object) {
     this.handR.add(object);
+  }
+
+  /**
+   * Farbe der Grundkleidung ändern (Aussehen im Editor).
+   * @param {{ skin?: string, hair?: string, tunic?: string, pants?: string }} colors
+   */
+  recolor(colors) {
+    if (colors.skin) this.materials.skin.color.set(colors.skin);
+    if (colors.hair) this.materials.hairMat.color.set(colors.hair);
+    if (colors.tunic) this.materials.tunic.color.set(colors.tunic);
+    if (colors.pants) this.materials.pants.color.set(colors.pants);
   }
 
   /**

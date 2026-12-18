@@ -5,6 +5,9 @@ export const HALF_SIZE = 50;
 
 /** Radius um den Startpunkt, in dem das Gelände völlig eben ist. */
 export const FLAT_RADIUS = 14;
+/** Mitte und Radius des Dorfes (ebenes Gelände). */
+export const VILLAGE_CENTER = { x: -22, z: 0 };
+export const VILLAGE_RADIUS = 13;
 
 /**
  * Höhe des Geländes an Position (x, z). Rein analytisch und deterministisch:
@@ -18,10 +21,14 @@ export function heightAt(x, z) {
     2.4 * Math.sin(x * 0.05) * Math.cos(z * 0.06) +
     1.1 * Math.sin(x * 0.13 + z * 0.07 + 1.3) +
     0.35 * Math.sin(x * 0.31) * Math.cos(z * 0.27);
-  // Weicher Übergang von eben (am Start) zum Gelände.
-  const d = Math.hypot(x, z);
-  const t = THREE.MathUtils.smoothstep(d, FLAT_RADIUS, FLAT_RADIUS + 10);
-  return raw * t;
+  // Weicher Übergang von eben (Start und Dorf) zum Gelände.
+  const toStart = THREE.MathUtils.smoothstep(Math.hypot(x, z), FLAT_RADIUS, FLAT_RADIUS + 10);
+  const toVillage = THREE.MathUtils.smoothstep(
+    Math.hypot(x - VILLAGE_CENTER.x, z - VILLAGE_CENTER.z),
+    VILLAGE_RADIUS,
+    VILLAGE_RADIUS + 10,
+  );
+  return raw * Math.min(toStart, toVillage);
 }
 
 /**

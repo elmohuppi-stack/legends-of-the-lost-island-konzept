@@ -1,0 +1,40 @@
+{
+  "goblin": {
+    "gold": [3, 9],
+    "items": [
+      { "id": "pfeil", "chance": 0.35, "count": [1, 3] },
+      { "id": "rostiges_schwert", "chance": 0.12 },
+      { "id": "lederkappe", "chance": 0.1 }
+    ]
+  },
+  "skelett": {
+    "gold": [6, 14],
+    "items": [
+      { "id": "holzschild", "chance": 0.2 },
+      { "id": "eisenerz", "chance": 0.3 }
+    ]
+  },
+  "troll": {
+    "gold": [20, 40],
+    "items": [
+      { "id": "eisenhelm", "chance": 0.35 },
+      { "id": "kettenhemd", "chance": 0.25 },
+      { "id": "heiltrank", "chance": 0.5 }
+    ]
+  },
+  "chest_camp": {
+    "gold": [30, 30],
+    "items": [
+      { "id": "jagdbogen", "chance": 1 },
+      { "id": "pfeil", "chance": 1, "count": [8, 8] },
+      { "id": "landbrief", "chance": 1 }
+    ]
+  },
+  "chest_cave": {
+    "gold": [25, 25],
+    "items": [
+      { "id": "eisenhelm", "chance": 1 },
+      { "id": "heiltrank", "chance": 1, "count": [2, 2] }
+    ]
+  }
+}

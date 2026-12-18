@@ -1,0 +1,42 @@
+{
+  "goblin_threat": {
+    "title": "Die Goblin-Bedrohung",
+    "giver": "elder",
+    "stages": {
+      "start": {
+        "text": "Finde heraus, was im Goblin-Lager vor sich geht. Du kannst kämpfen oder dich hineinschleichen.",
+        "transitions": [
+          { "if": "flag:goblin_camp_cleared", "to": "cleared" },
+          { "if": "item:landbrief>=1", "to": "deed" }
+        ]
+      },
+      "cleared": { "text": "Das Lager ist leer. Melde es dem Dorfvorsteher.", "transitions": [] },
+      "deed": {
+        "text": "Du hast den alten Landbrief. Bring ihn zum Dorfvorsteher.",
+        "transitions": []
+      }
+    }
+  },
+  "ore_for_smith": {
+    "title": "Erz für die Esse",
+    "giver": "smith",
+    "stages": {
+      "start": {
+        "text": "Sammle drei Eisenerzbrocken am Steinbruch im Osten.",
+        "transitions": [{ "if": "item:eisenerz>=3", "to": "ready" }]
+      },
+      "ready": { "text": "Du hast genug Erz. Bring es zur Schmiedin.", "transitions": [] }
+    }
+  },
+  "mushroom_stew": {
+    "title": "Pilze für den Eintopf",
+    "giver": "mira",
+    "stages": {
+      "start": {
+        "text": "Finde drei Waldpilze am Waldrand westlich des Dorfes.",
+        "transitions": [{ "if": "item:pilz>=3", "to": "ready" }]
+      },
+      "ready": { "text": "Drei Pilze gefunden. Bring sie zu Mira.", "transitions": [] }
+    }
+  }
+}
