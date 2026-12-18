@@ -1,6 +1,6 @@
 # LEGENDS OF THE LOST ISLAND
 
-*(Arbeitstitel)*
+_(Arbeitstitel)_
 
 Ein 3D-Fantasy-Abenteuer für den Browser: freie Erkundung, Dungeons, Kämpfe, Magie und Quests auf der Insel **Eldoria**, mit Figuren im Spielzeug-Look und einer Welt, die auf deine Entscheidungen reagiert.
 
@@ -12,11 +12,11 @@ Ein 3D-Fantasy-Abenteuer für den Browser: freie Erkundung, Dungeons, Kämpfe, M
 
 ## Dokumentation
 
-| Dokument | Inhalt |
-| --- | --- |
-| [docs/VISION.md](docs/VISION.md) | Leitidee, Designsäulen, Stil, Welt, Nicht-Ziele |
-| [docs/PLAN.md](docs/PLAN.md) | Spielsysteme (Kampf, Magie, Quests, Ausrüstung …) und technische Architektur |
-| [docs/PHASEN.md](docs/PHASEN.md) | Umsetzung in Phasen mit Checklisten und Abnahmekriterien |
+| Dokument                         | Inhalt                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| [docs/VISION.md](docs/VISION.md) | Leitidee, Designsäulen, Stil, Welt, Nicht-Ziele                              |
+| [docs/PLAN.md](docs/PLAN.md)     | Spielsysteme (Kampf, Magie, Quests, Ausrüstung …) und technische Architektur |
+| [docs/PHASEN.md](docs/PHASEN.md) | Umsetzung in Phasen mit Checklisten und Abnahmekriterien                     |
 
 ## Features (geplant)
 
@@ -32,17 +32,17 @@ Ein 3D-Fantasy-Abenteuer für den Browser: freie Erkundung, Dungeons, Kämpfe, M
 
 ## Technologie
 
-| Bereich | Wahl |
-| --- | --- |
-| 3D | [Three.js](https://threejs.org) (WebGL 2) |
-| Sprache | JavaScript (ES Modules) |
-| Build | [Vite](https://vitejs.dev) |
-| Physik | [Rapier](https://rapier.rs) (WASM) |
-| Modelle | GLTF/GLB aus Blender |
-| UI | HTML/CSS-Overlay |
-| Speichern | IndexedDB |
-| Audio | Web Audio API |
-| Tests | Vitest |
+| Bereich   | Wahl                                      |
+| --------- | ----------------------------------------- |
+| 3D        | [Three.js](https://threejs.org) (WebGL 2) |
+| Sprache   | JavaScript (ES Modules)                   |
+| Build     | [Vite](https://vitejs.dev)                |
+| Physik    | [Rapier](https://rapier.rs) (WASM)        |
+| Modelle   | GLTF/GLB aus Blender                      |
+| UI        | HTML/CSS-Overlay                          |
+| Speichern | IndexedDB                                 |
+| Audio     | Web Audio API                             |
+| Tests     | Vitest                                    |
 
 ## Entwicklung
 
@@ -66,17 +66,17 @@ npm test
 
 ### Geplante Steuerung
 
-| Aktion | Taste |
-| --- | --- |
-| Bewegen | W A S D |
-| Kamera | Maus |
+| Aktion                      | Taste                             |
+| --------------------------- | --------------------------------- |
+| Bewegen                     | W A S D                           |
+| Kamera                      | Maus                              |
 | Leichter / schwerer Angriff | Linke Maustaste (tippen / halten) |
-| Blocken | Rechte Maustaste |
-| Ausweichen | Leertaste |
-| Spezialfähigkeit | Q |
-| Interagieren | E |
-| Waffen wechseln | 1–4 |
-| Inventar / Karte / Quests | I / M / J |
+| Blocken                     | Rechte Maustaste                  |
+| Ausweichen                  | Leertaste                         |
+| Spezialfähigkeit            | Q                                 |
+| Interagieren                | E                                 |
+| Waffen wechseln             | 1–4                               |
+| Inventar / Karte / Quests   | I / M / J                         |
 
 ## Projektstruktur (geplant)
 
@@ -101,7 +101,7 @@ npm test
 ## Roadmap
 
 1. **Phase 0:** Fundament
-2. **Phase 1:** Spielbarer Prototyp (Figur, Schwert, Goblin, Truhe) ← *nächster Schritt*
+2. **Phase 1:** Spielbarer Prototyp (Figur, Schwert, Goblin, Truhe) ← _nächster Schritt_
 3. **Phase 2:** RPG-Grundgerüst
 4. **Phase 3:** Die Abenteuerwelt
 5. **Phase 4:** Das eigentliche Abenteuer

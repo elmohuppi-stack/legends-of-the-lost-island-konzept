@@ -10,36 +10,36 @@ Dieses Dokument beschreibt, **was** wir bauen (Spielsysteme) und **wie** (Techni
 
 ### 1.1 Steuerung
 
-| Aktion | Eingabe |
-| --- | --- |
-| Bewegen | W A S D |
-| Kamera | Maus (Pointer Lock) |
-| Springen | Leertaste (im Stand / Lauf) |
-| Ausweichen (Dodge-Roll) | Leertaste + Richtung oder Shift doppelt (final im Playtest festlegen) |
-| Sprinten | Shift gedrückt |
-| Leichter Angriff | Linke Maustaste |
-| Schwerer Angriff | Linke Maustaste gedrückt halten |
-| Blocken / Zielen (Bogen) | Rechte Maustaste |
-| Spezialfähigkeit / Zauber | Q |
-| Interagieren | E |
-| Schleichen | C oder Strg |
-| Schnellwahl Waffen/Zauber | 1–4 |
-| Inventar / Karte / Questlog | I / M / J |
-| Pause / Menü | Esc |
+| Aktion                      | Eingabe                                                               |
+| --------------------------- | --------------------------------------------------------------------- |
+| Bewegen                     | W A S D                                                               |
+| Kamera                      | Maus (Pointer Lock)                                                   |
+| Springen                    | Leertaste (im Stand / Lauf)                                           |
+| Ausweichen (Dodge-Roll)     | Leertaste + Richtung oder Shift doppelt (final im Playtest festlegen) |
+| Sprinten                    | Shift gedrückt                                                        |
+| Leichter Angriff            | Linke Maustaste                                                       |
+| Schwerer Angriff            | Linke Maustaste gedrückt halten                                       |
+| Blocken / Zielen (Bogen)    | Rechte Maustaste                                                      |
+| Spezialfähigkeit / Zauber   | Q                                                                     |
+| Interagieren                | E                                                                     |
+| Schleichen                  | C oder Strg                                                           |
+| Schnellwahl Waffen/Zauber   | 1–4                                                                   |
+| Inventar / Karte / Questlog | I / M / J                                                             |
+| Pause / Menü                | Esc                                                                   |
 
 > Konflikt Springen/Ausweichen: Die Spezifikation legt Ausweichen auf die Leertaste. Vorschlag: Leertaste = Ausweichen im Kampf (Gegner fokussiert), sonst Springen. Im Prototyp testen.
 
 ### 1.2 Charakter & Fortschritt
 
-**Keine Klassenwahl beim Start.** Der Charakter entwickelt sich durch Nutzung, die Klassen sind nur *Spielstile*, die sich ergeben:
+**Keine Klassenwahl beim Start.** Der Charakter entwickelt sich durch Nutzung, die Klassen sind nur _Spielstile_, die sich ergeben:
 
-| Spielstil | Getriebene Fertigkeiten |
-| --- | --- |
-| Ritter | Einhand, Blocken, Schwere Rüstung |
-| Waldläufer | Bogen, Fallen, Tarnung |
-| Magier | Zerstörung (Feuer, Eis, Blitz), Veränderung |
-| Dieb | Schleichen, Schlösser knacken, Taschendiebstahl (optional) |
-| Paladin | Einhand, Wiederherstellung (Heilung, Schutz) |
+| Spielstil  | Getriebene Fertigkeiten                                    |
+| ---------- | ---------------------------------------------------------- |
+| Ritter     | Einhand, Blocken, Schwere Rüstung                          |
+| Waldläufer | Bogen, Fallen, Tarnung                                     |
+| Magier     | Zerstörung (Feuer, Eis, Blitz), Veränderung                |
+| Dieb       | Schleichen, Schlösser knacken, Taschendiebstahl (optional) |
+| Paladin    | Einhand, Wiederherstellung (Heilung, Schutz)               |
 
 **Mechanik:**
 
@@ -52,20 +52,20 @@ Dieses Dokument beschreibt, **was** wir bauen (Spielsysteme) und **wie** (Techni
 
 ### 1.3 Modulare Spielfiguren
 
-Jede Figur (Spieler, NPC, humanoider Gegner) basiert auf **einem gemeinsamen Skelett** mit festen Befestigungspunkten (*Sockets*):
+Jede Figur (Spieler, NPC, humanoider Gegner) basiert auf **einem gemeinsamen Skelett** mit festen Befestigungspunkten (_Sockets_):
 
-| Slot | Socket / Knochen |
-| --- | --- |
-| Kopf (Gesicht) | `head` |
-| Frisur | `head` |
+| Slot                 | Socket / Knochen                       |
+| -------------------- | -------------------------------------- |
+| Kopf (Gesicht)       | `head`                                 |
+| Frisur               | `head`                                 |
 | Helm / Kopfbedeckung | `head` (ersetzt bzw. versteckt Frisur) |
-| Oberkörper / Rüstung | `torso` |
-| Arme / Handschuhe | `arm_l`, `arm_r` |
-| Beine / Stiefel | `leg_l`, `leg_r`, `hip` |
-| Waffe rechte Hand | `hand_r` |
-| Schild / Nebenhand | `hand_l` |
-| Umhang | `back` |
-| Accessoires | `belt`, `back` |
+| Oberkörper / Rüstung | `torso`                                |
+| Arme / Handschuhe    | `arm_l`, `arm_r`                       |
+| Beine / Stiefel      | `leg_l`, `leg_r`, `hip`                |
+| Waffe rechte Hand    | `hand_r`                               |
+| Schild / Nebenhand   | `hand_l`                               |
+| Umhang               | `back`                                 |
+| Accessoires          | `belt`, `back`                         |
 
 - Teile sind **starre Meshes**, die an Knochen gehängt werden. Kein Skinning nötig, das passt perfekt zum Spielzeug-Look.
 - Farben über Material-Parameter → viele Varianten aus wenigen Modellen.
@@ -90,15 +90,15 @@ Jede Figur (Spieler, NPC, humanoider Gegner) basiert auf **einem gemeinsamen Ske
 
 Jeder Gegner ist ein **Zustandsautomat** (State Machine), keine „echte“ KI.
 
-| Gegner | Verhalten | Besonderheit |
-| --- | --- | --- |
-| **Goblin** | Schnell, Nahkampf, weicht aus | Flieht bei < 25 % Leben und holt Verstärkung |
-| **Skelettkrieger** | Langsam, blockt Angriffe | Nur mit schwerem Angriff/Magie zu knacken |
-| **Troll** | Langsam, viel Leben, starke Schläge | Telegrafierte Angriffe, Ausweichen belohnt |
-| **Dunkler Magier** | Hält Abstand, Fernangriffe | Teleportiert sich weg, wenn bedrängt |
-| **Eisgolem** | Tank, Flächenangriff | Schwach gegen Feuer |
-| **Pirat** | Mischtyp, Gruppen | Wirft Bomben |
-| **Wildtiere** (Wolf, Wildschwein) | Rudel/Flucht | Neutral, bis provoziert |
+| Gegner                            | Verhalten                           | Besonderheit                                 |
+| --------------------------------- | ----------------------------------- | -------------------------------------------- |
+| **Goblin**                        | Schnell, Nahkampf, weicht aus       | Flieht bei < 25 % Leben und holt Verstärkung |
+| **Skelettkrieger**                | Langsam, blockt Angriffe            | Nur mit schwerem Angriff/Magie zu knacken    |
+| **Troll**                         | Langsam, viel Leben, starke Schläge | Telegrafierte Angriffe, Ausweichen belohnt   |
+| **Dunkler Magier**                | Hält Abstand, Fernangriffe          | Teleportiert sich weg, wenn bedrängt         |
+| **Eisgolem**                      | Tank, Flächenangriff                | Schwach gegen Feuer                          |
+| **Pirat**                         | Mischtyp, Gruppen                   | Wirft Bomben                                 |
+| **Wildtiere** (Wolf, Wildschwein) | Rudel/Flucht                        | Neutral, bis provoziert                      |
 
 **Grundzustände:** `idle → patrol → alert → chase → attack → (block / dodge / flee) → dead`
 **Wahrnehmung:** Sichtkegel + Hörradius (beeinflusst durch Schleichen, Licht, Lärm).
@@ -108,15 +108,15 @@ Jeder Gegner ist ein **Zustandsautomat** (State Machine), keine „echte“ KI.
 
 ### 1.6 Magie & Fähigkeiten
 
-| Zauber | Kampf | Welt / Rätsel |
-| --- | --- | --- |
-| Feuerball | Schaden + Brennen | Fässer entzünden, Ranken/Dornen wegbrennen, Fackeln anzünden |
-| Eiszauber | Gegner kurz einfrieren | Wasser gefrieren → Brücke/Plattform |
-| Blitz | Springt zwischen mehreren Gegnern | Mechanismen mit Energie versorgen |
-| Heilung | Leben wiederherstellen | NPCs/Tiere heilen (Quests) |
-| Telekinese | Objekte auf Gegner werfen | Kisten, Schalter, Hebel aus der Distanz |
-| Licht | Untote blenden | Dunkle Höhlen/Tempel erhellen |
-| Windstoß | Gegner zurückschleudern | Windmühlen antreiben, Plattformen bewegen, Segel |
+| Zauber     | Kampf                             | Welt / Rätsel                                                |
+| ---------- | --------------------------------- | ------------------------------------------------------------ |
+| Feuerball  | Schaden + Brennen                 | Fässer entzünden, Ranken/Dornen wegbrennen, Fackeln anzünden |
+| Eiszauber  | Gegner kurz einfrieren            | Wasser gefrieren → Brücke/Plattform                          |
+| Blitz      | Springt zwischen mehreren Gegnern | Mechanismen mit Energie versorgen                            |
+| Heilung    | Leben wiederherstellen            | NPCs/Tiere heilen (Quests)                                   |
+| Telekinese | Objekte auf Gegner werfen         | Kisten, Schalter, Hebel aus der Distanz                      |
+| Licht      | Untote blenden                    | Dunkle Höhlen/Tempel erhellen                                |
+| Windstoß   | Gegner zurückschleudern           | Windmühlen antreiben, Plattformen bewegen, Segel             |
 
 Zauber werden über Zauberbücher, Lehrer oder Schreine gelernt. Jedes Weltobjekt mit Reaktion bekommt ein Tag (`flammable`, `freezable`, `windDriven`, `conductive`, `liftable`, `dark`), über das das Zauber-System generisch mit der Welt interagiert.
 
@@ -133,19 +133,42 @@ Zauber werden über Zauberbücher, Lehrer oder Schreine gelernt. Jedes Weltobjek
   "title": "Die Goblin-Bedrohung",
   "giver": "npc_village_elder",
   "stages": [
-    { "id": "start", "text": "Der Dorfvorsteher bittet um Hilfe gegen die Goblins.",
-      "next": ["investigate", "attack_camp", "sneak_in", "bribe"] },
-    { "id": "attack_camp", "objective": { "type": "kill_group", "target": "goblin_camp_east" },
-      "onComplete": { "setFlag": "goblins_defeated", "next": "report" } },
-    { "id": "sneak_in", "objective": { "type": "reach_undetected", "target": "goblin_chief_tent" },
-      "onComplete": { "next": "chief_talk" } },
-    { "id": "bribe", "objective": { "type": "give_item", "item": "gold", "amount": 200, "to": "npc_goblin_chief" },
-      "onComplete": { "setFlag": "goblins_bribed", "next": "report" } },
-    { "id": "investigate", "objective": { "type": "find_item", "item": "old_land_deed" },
-      "onComplete": { "setFlag": "elder_exposed", "next": "decision" } },
-    { "id": "decision", "choices": [
-        { "text": "Den Goblins ihr Land zurückgeben", "setFlag": "goblins_peace", "next": "end_peace" },
-        { "text": "Den Vorsteher decken", "setFlag": "elder_covered", "next": "report" } ] }
+    {
+      "id": "start",
+      "text": "Der Dorfvorsteher bittet um Hilfe gegen die Goblins.",
+      "next": ["investigate", "attack_camp", "sneak_in", "bribe"]
+    },
+    {
+      "id": "attack_camp",
+      "objective": { "type": "kill_group", "target": "goblin_camp_east" },
+      "onComplete": { "setFlag": "goblins_defeated", "next": "report" }
+    },
+    {
+      "id": "sneak_in",
+      "objective": { "type": "reach_undetected", "target": "goblin_chief_tent" },
+      "onComplete": { "next": "chief_talk" }
+    },
+    {
+      "id": "bribe",
+      "objective": { "type": "give_item", "item": "gold", "amount": 200, "to": "npc_goblin_chief" },
+      "onComplete": { "setFlag": "goblins_bribed", "next": "report" }
+    },
+    {
+      "id": "investigate",
+      "objective": { "type": "find_item", "item": "old_land_deed" },
+      "onComplete": { "setFlag": "elder_exposed", "next": "decision" }
+    },
+    {
+      "id": "decision",
+      "choices": [
+        {
+          "text": "Den Goblins ihr Land zurückgeben",
+          "setFlag": "goblins_peace",
+          "next": "end_peace"
+        },
+        { "text": "Den Vorsteher decken", "setFlag": "elder_covered", "next": "report" }
+      ]
+    }
   ],
   "rewards": { "xp": 300, "gold": 150, "items": ["goblin_amulet"] }
 }
@@ -207,23 +230,23 @@ Beispiele: Dorf befreit → Händler kehren zurück, neue Geschäfte, neuer Ques
 
 ### 2.1 Technologie-Stack
 
-| Bereich | Technologie / Konzept |
-| --- | --- |
-| 3D-Engine | Three.js (WebGLRenderer, WebGL 2) |
-| Sprache | JavaScript, ES Modules (Typen per JSDoc; TypeScript als Option) |
-| Build / Dev-Server | Vite |
-| Physik / Kollision | Rapier (`@dimforge/rapier3d-compat`, WASM): Character Controller, Raycasts |
-| Modelle & Animation | GLTF/GLB, `AnimationMixer`, Draco/Meshopt-Kompression |
-| 3D-Modellierung | Blender (Export nach GLB) |
-| Figuren | Modulare Teile an einem gemeinsamen Skelett |
-| Welt | Handgebaute Regionen + prozedurale Details |
-| NPCs / Gegner | Zustandsautomaten |
-| Quests / Dialoge / Items | Datengetrieben (JSON) |
-| UI | HTML/CSS-Overlay über dem Canvas |
-| Speicherung | IndexedDB (z. B. über `idb`) |
-| Audio | Web Audio API (ggf. Howler.js) |
-| Tests | Vitest für Logik (Quests, Inventar, Stats) |
-| Debug | `lil-gui`, `stats.js`, Rapier-Debug-Renderer |
+| Bereich                  | Technologie / Konzept                                                      |
+| ------------------------ | -------------------------------------------------------------------------- |
+| 3D-Engine                | Three.js (WebGLRenderer, WebGL 2)                                          |
+| Sprache                  | JavaScript, ES Modules (Typen per JSDoc; TypeScript als Option)            |
+| Build / Dev-Server       | Vite                                                                       |
+| Physik / Kollision       | Rapier (`@dimforge/rapier3d-compat`, WASM): Character Controller, Raycasts |
+| Modelle & Animation      | GLTF/GLB, `AnimationMixer`, Draco/Meshopt-Kompression                      |
+| 3D-Modellierung          | Blender (Export nach GLB)                                                  |
+| Figuren                  | Modulare Teile an einem gemeinsamen Skelett                                |
+| Welt                     | Handgebaute Regionen + prozedurale Details                                 |
+| NPCs / Gegner            | Zustandsautomaten                                                          |
+| Quests / Dialoge / Items | Datengetrieben (JSON)                                                      |
+| UI                       | HTML/CSS-Overlay über dem Canvas                                           |
+| Speicherung              | IndexedDB (z. B. über `idb`)                                               |
+| Audio                    | Web Audio API (ggf. Howler.js)                                             |
+| Tests                    | Vitest für Logik (Quests, Inventar, Stats)                                 |
+| Debug                    | `lil-gui`, `stats.js`, Rapier-Debug-Renderer                               |
 
 Später: WebGPURenderer (mit WebGL-2-Fallback) evaluieren, wenn der Stand stabil ist. Gestartet wird mit robustem WebGL.
 
@@ -291,16 +314,16 @@ src/
 
 ### 2.4 Zentrale Events (Auswahl)
 
-| Event | Payload | Typische Abnehmer |
-| --- | --- | --- |
-| `enemy:killed` | `{ enemyId, type, groupId }` | Quests, Skills, Loot, WorldState |
-| `item:picked` | `{ itemId, amount }` | Inventar, Quests, UI |
-| `area:entered` | `{ areaId }` | Quests, Karte, Musik |
-| `dialog:choice` | `{ dialogId, choiceId }` | Quests, WorldState |
-| `flag:set` | `{ flag, value }` | WorldState, Spawner, NPCs |
-| `skill:used` | `{ skill, amount }` | Skills (XP) |
-| `spell:hit` | `{ spell, targetTags }` | Rätselobjekte, Gegner |
-| `player:damaged` / `player:died` | `{ amount, source }` | UI, Kamera, Audio |
+| Event                            | Payload                      | Typische Abnehmer                |
+| -------------------------------- | ---------------------------- | -------------------------------- |
+| `enemy:killed`                   | `{ enemyId, type, groupId }` | Quests, Skills, Loot, WorldState |
+| `item:picked`                    | `{ itemId, amount }`         | Inventar, Quests, UI             |
+| `area:entered`                   | `{ areaId }`                 | Quests, Karte, Musik             |
+| `dialog:choice`                  | `{ dialogId, choiceId }`     | Quests, WorldState               |
+| `flag:set`                       | `{ flag, value }`            | WorldState, Spawner, NPCs        |
+| `skill:used`                     | `{ skill, amount }`          | Skills (XP)                      |
+| `spell:hit`                      | `{ spell, targetTags }`      | Rätselobjekte, Gegner            |
+| `player:damaged` / `player:died` | `{ amount, source }`         | UI, Kamera, Audio                |
 
 ### 2.5 Performance-Budget
 
@@ -330,34 +353,34 @@ src/
 
 ## Teil 3 – Machbarkeit & Risiken
 
-| Funktion | Aufwand | Einschätzung |
-| --- | --- | --- |
-| 3D-Inselwelt | Mittel | Sehr gut |
-| Third-Person-Bewegung | Mittel | Sehr gut |
-| Spielzeugfiguren | Niedrig–mittel | Sehr gut |
-| Ausrüstungssystem | Mittel | Sehr gut |
-| Inventar und Loot | Niedrig–mittel | Sehr gut |
-| Nahkampf | Mittel | Gut |
-| Magie und Effekte | Mittel | Gut |
-| Einfache NPCs | Mittel | Gut |
-| Quest-System | Mittel | Gut |
-| Gegner-KI | Mittel–hoch | Gut, begrenzt |
-| Dungeons | Mittel | Sehr gut |
-| Bosskämpfe | Hoch | Machbar |
-| Dynamische Weltzustände | Mittel | Gut |
-| Komplexe Dialoge | Hoch | Begrenzen |
-| Dynamisches Wettersystem | Mittel–hoch | Später |
-| Große Menschenmengen | Hoch | Vermeiden |
-| Riesige Open World | Sehr hoch | Nicht sinnvoll |
+| Funktion                 | Aufwand        | Einschätzung   |
+| ------------------------ | -------------- | -------------- |
+| 3D-Inselwelt             | Mittel         | Sehr gut       |
+| Third-Person-Bewegung    | Mittel         | Sehr gut       |
+| Spielzeugfiguren         | Niedrig–mittel | Sehr gut       |
+| Ausrüstungssystem        | Mittel         | Sehr gut       |
+| Inventar und Loot        | Niedrig–mittel | Sehr gut       |
+| Nahkampf                 | Mittel         | Gut            |
+| Magie und Effekte        | Mittel         | Gut            |
+| Einfache NPCs            | Mittel         | Gut            |
+| Quest-System             | Mittel         | Gut            |
+| Gegner-KI                | Mittel–hoch    | Gut, begrenzt  |
+| Dungeons                 | Mittel         | Sehr gut       |
+| Bosskämpfe               | Hoch           | Machbar        |
+| Dynamische Weltzustände  | Mittel         | Gut            |
+| Komplexe Dialoge         | Hoch           | Begrenzen      |
+| Dynamisches Wettersystem | Mittel–hoch    | Später         |
+| Große Menschenmengen     | Hoch           | Vermeiden      |
+| Riesige Open World       | Sehr hoch      | Nicht sinnvoll |
 
 **Hauptrisiken und Gegenmaßnahmen:**
 
-| Risiko | Gegenmaßnahme |
-| --- | --- |
-| Kampf fühlt sich „schwammig“ an | Früh im Prototyp iterieren: Hit-Stop, Animation-Canceling, klare Telegrafie |
-| Animationen kosten zu viel Zeit | Spielzeug-Stil nutzen: wenige, prozedurale/einfache Keyframe-Animationen |
-| Content-Produktion (Modelle, Quests) skaliert nicht | Modulare Teile, datengetriebene Inhalte, Editor-Hilfen |
-| Feature Creep | Strenge Phasen-Ziele, „Nicht-Ziele“ aus der Vision respektieren |
-| Performance im Browser | Budgets von Anfang an messen, Instancing, Chunking |
-| Systeme verheddern sich | EventBus, klare Modulgrenzen, Logik-Tests |
-| Markenrechte (Spielzeugfiguren, Spielnamen) | Eigenständiges Design; keine fremden Namen, Logos, Figuren oder Assets |
+| Risiko                                              | Gegenmaßnahme                                                               |
+| --------------------------------------------------- | --------------------------------------------------------------------------- |
+| Kampf fühlt sich „schwammig“ an                     | Früh im Prototyp iterieren: Hit-Stop, Animation-Canceling, klare Telegrafie |
+| Animationen kosten zu viel Zeit                     | Spielzeug-Stil nutzen: wenige, prozedurale/einfache Keyframe-Animationen    |
+| Content-Produktion (Modelle, Quests) skaliert nicht | Modulare Teile, datengetriebene Inhalte, Editor-Hilfen                      |
+| Feature Creep                                       | Strenge Phasen-Ziele, „Nicht-Ziele“ aus der Vision respektieren             |
+| Performance im Browser                              | Budgets von Anfang an messen, Instancing, Chunking                          |
+| Systeme verheddern sich                             | EventBus, klare Modulgrenzen, Logik-Tests                                   |
+| Markenrechte (Spielzeugfiguren, Spielnamen)         | Eigenständiges Design; keine fremden Namen, Logos, Figuren oder Assets      |

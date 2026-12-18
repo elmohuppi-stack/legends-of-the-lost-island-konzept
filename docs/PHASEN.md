@@ -8,15 +8,15 @@ Systeme und Technik: [PLAN.md](PLAN.md) · Warum wir das bauen: [VISION.md](VISI
 
 ## Überblick
 
-| Phase | Name | Ergebnis | Grobe Dauer |
-| --- | --- | --- | --- |
-| 0 | Fundament | Projekt läuft, leere 3D-Szene mit Debug-Tools | wenige Tage |
-| 1 | Spielbarer Prototyp | Figur, Steuerung, ein Gegner, eine Truhe | 3–5 Wochen |
-| 2 | RPG-Grundgerüst | Inventar, Ausrüstung, 3 Gegner, NPCs, Quests, Level | 4–6 Wochen |
-| 3 | Die Abenteuerwelt | Insel mit Regionen, Dorf, 2–3 Dungeons, Tag/Nacht | 6–10 Wochen |
-| 4 | Das eigentliche Abenteuer | Magie, Bosse, Fraktionen, Begleiter, Hauptquest | 8–12 Wochen |
-| 5 | Feinschliff & Release | Balancing, Performance, Audio, Onboarding | 3–5 Wochen |
-| 6 | Erweiterungen | Boot, Angeln, Drache, Nebeninseln … | offen |
+| Phase | Name                      | Ergebnis                                            | Grobe Dauer |
+| ----- | ------------------------- | --------------------------------------------------- | ----------- |
+| 0     | Fundament                 | Projekt läuft, leere 3D-Szene mit Debug-Tools       | wenige Tage |
+| 1     | Spielbarer Prototyp       | Figur, Steuerung, ein Gegner, eine Truhe            | 3–5 Wochen  |
+| 2     | RPG-Grundgerüst           | Inventar, Ausrüstung, 3 Gegner, NPCs, Quests, Level | 4–6 Wochen  |
+| 3     | Die Abenteuerwelt         | Insel mit Regionen, Dorf, 2–3 Dungeons, Tag/Nacht   | 6–10 Wochen |
+| 4     | Das eigentliche Abenteuer | Magie, Bosse, Fraktionen, Begleiter, Hauptquest     | 8–12 Wochen |
+| 5     | Feinschliff & Release     | Balancing, Performance, Audio, Onboarding           | 3–5 Wochen  |
+| 6     | Erweiterungen             | Boot, Angeln, Drache, Nebeninseln …                 | offen       |
 
 ---
 
@@ -24,16 +24,16 @@ Systeme und Technik: [PLAN.md](PLAN.md) · Warum wir das bauen: [VISION.md](VISI
 
 **Ziel:** Eine saubere technische Basis, auf der alles Weitere aufbaut.
 
-- [ ] Vite-Projekt mit ES Modules, Ordnerstruktur laut PLAN.md
-- [ ] Three.js-Renderer, Resize-Handling, Grundbeleuchtung, Himmel
-- [ ] Game Loop mit Fixed Timestep
-- [ ] Rapier eingebunden (WASM-Init), Debug-Renderer schaltbar
-- [ ] Input-Modul (Tastatur, Maus, Pointer Lock)
-- [ ] EventBus
-- [ ] Debug-Overlay: FPS (`stats.js`), `lil-gui`
-- [ ] Vitest eingerichtet, erster Test
-- [ ] Linting/Formatting (ESLint, Prettier)
-- [ ] Git-Repository, README
+- [x] Vite-Projekt mit ES Modules, Ordnerstruktur laut PLAN.md
+- [x] Three.js-Renderer, Resize-Handling, Grundbeleuchtung, Himmel
+- [x] Game Loop mit Fixed Timestep
+- [x] Rapier eingebunden (WASM-Init), Debug-Renderer schaltbar
+- [x] Input-Modul (Tastatur, Maus, Pointer Lock)
+- [x] EventBus
+- [x] Debug-Overlay: FPS (`stats.js`), `lil-gui`
+- [x] Vitest eingerichtet, erster Test
+- [x] Linting/Formatting (ESLint, Prettier)
+- [x] Git-Repository, README
 
 **Fertig, wenn:** `npm run dev` eine 3D-Szene mit Boden, Licht und einer fallenden Physik-Box zeigt.
 
@@ -44,6 +44,7 @@ Systeme und Technik: [PLAN.md](PLAN.md) · Warum wir das bauen: [VISION.md](VISI
 **Ziel:** Es muss sich bereits wie ein richtiges Spiel anfühlen, mit Platzhalter-Grafik.
 
 ### Inhalte
+
 - [ ] Kleine Landschaft (ca. 100 × 100 m): Hügel, ein paar Bäume, Steine, ein Weg
 - [ ] Spielzeugfigur (zunächst aus Primitiven, dann erstes GLB-Modell) mit Sockets
 - [ ] Third-Person-Kamera mit Maussteuerung und Kollision (kein Clipping durch Wände)
@@ -58,11 +59,13 @@ Systeme und Technik: [PLAN.md](PLAN.md) · Warum wir das bauen: [VISION.md](VISI
 - [ ] Tod & Respawn
 
 ### Fertig, wenn
+
 - Ein unbeteiligter Testspieler den Goblin besiegt, die Truhe öffnet und **noch einmal spielen möchte**.
 - Bewegung und Kampf fühlen sich direkt und reaktionsschnell an.
 - Stabile 60 FPS auf dem Entwicklungsrechner.
 
 ### Nicht in dieser Phase
+
 Inventar-UI, NPCs, Quests, Magie, Speichern.
 
 ---
@@ -72,6 +75,7 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 **Ziel:** Die Systeme, die aus einem Action-Spiel ein Rollenspiel machen.
 
 ### Systeme
+
 - [ ] **Inventar** (Datenmodell + UI), Items aus JSON
 - [ ] **Ausrüstung:** Slots → Sockets, sichtbar an der Figur (Helm, Rüstung, Schild, Waffe, Umhang)
 - [ ] **Charaktereditor** (Kopf, Frisur, Farben)
@@ -88,10 +92,12 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 - [ ] Unit-Tests für Inventar, Quests, Skills, Save
 
 ### Inhalt (Testgebiet)
+
 - Ein Mini-Dorf (3–4 Häuser), 4–5 NPCs, ein Händler, ein Schmied
 - 3 kleine Quests, eine davon mit **zwei Lösungswegen**
 
 ### Fertig, wenn
+
 - Der Spieler kann eine Quest annehmen, auf zwei Wegen lösen, Belohnung erhalten, neue Ausrüstung **sichtbar** anlegen, speichern und den Stand nach Neuladen fortsetzen.
 
 ---
@@ -101,6 +107,7 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 **Ziel:** Aus dem Testgebiet wird eine zusammenhängende Insel.
 
 ### Welt
+
 - [ ] Höhenkarte der Insel Eldoria, Chunk-System mit Streaming
 - [ ] Prozedurale Vegetation (InstancedMesh, Seed-basiert)
 - [ ] Wasser, Küste, Nebel, Sichtweite
@@ -110,6 +117,7 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 - [ ] Regionsabhängige Musik und Ambience
 
 ### Inhalte
+
 - [ ] **Hafenstadt** mit Händlern, Schmied, Taverne, Wachen
 - [ ] **2–3 Dungeons** (Höhle, Gruft, Turmruine): Fallen, Schlüssel, Schalter, Truhen, Mini-Boss
 - [ ] Versteckte Schätze und Geheimnisse (mindestens 10 Fundorte)
@@ -118,6 +126,7 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 - [ ] Fortschritt durch Fähigkeiten: mindestens ein Gebiet, das erst mit einer Fähigkeit/Ausrüstung erreichbar ist (z. B. Kletterhaken → Gebirge)
 
 ### Fertig, wenn
+
 - Ein Spieler kann 2–3 Stunden frei erkunden, ohne dass ihm die Ziele ausgehen.
 - Performance-Budget aus PLAN.md wird in der offenen Welt eingehalten.
 
@@ -128,6 +137,7 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 **Ziel:** Tiefe, Geschichte und Konsequenzen.
 
 ### Systeme
+
 - [ ] **Magie:** Feuerball, Eis, Blitz, Heilung, Licht, Windstoß, Telekinese, mit Tags für Welt-Interaktion
 - [ ] **Rätsel**, die Zauber nutzen (Windmühle, gefrorenes Wasser, Ranken wegbrennen, dunkler Tempel)
 - [ ] Neue Gegner: Dunkler Magier, Eisgolem, Piraten, Wildtiere
@@ -139,12 +149,14 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 - [ ] Schmieden (Waffen/Rüstung verbessern)
 
 ### Inhalte
+
 - [ ] Regionen **Alte Burg**, **Sumpfland**, **Vergessene Küste**
 - [ ] **Hauptquest:** Geheimnis der verschwundenen Zivilisation, erzählt über Funde und Ruinen
 - [ ] Größere Questlinien mit Entscheidungen und veränderten Weltzuständen (Burg erobert, Wald gesäubert)
 - [ ] **Finales Abenteuer mit mehreren Lösungswegen**
 
 ### Fertig, wenn
+
 - Das Spiel hat einen Anfang, eine Mitte und ein Ende.
 - Mindestens drei sichtbare, spielrelevante Weltveränderungen durch Spielerentscheidungen.
 

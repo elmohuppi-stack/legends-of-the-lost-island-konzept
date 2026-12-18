@@ -10,7 +10,7 @@
 
 ## 2. Leitgedanke
 
-Wir verkleinern Skyrim **nicht**. Wir arbeiten heraus, *was* Open-World-Rollenspiele faszinierend macht, und übertragen genau diese Elemente in ein eigenes, überschaubares 3D-Abenteuer:
+Wir verkleinern Skyrim **nicht**. Wir arbeiten heraus, _was_ Open-World-Rollenspiele faszinierend macht, und übertragen genau diese Elemente in ein eigenes, überschaubares 3D-Abenteuer:
 
 - **Freiheit:** Der Spieler entscheidet selbst, wohin er geht.
 - **Entdeckung:** Hinter jedem Hügel wartet etwas: eine Höhle, eine Ruine, ein seltsamer NPC.
@@ -21,15 +21,15 @@ Das Ergebnis ist ein **eigenständiges Spiel**, kein Klon. Wir übernehmen Genre
 
 ## 3. Inspirationsquellen (Mechaniken, nicht Inhalte)
 
-| Vorbild (Genre-Referenz) | Was wir davon lernen |
-| --- | --- |
-| Open-World-RPGs à la *Skyrim* | Freiheit, Dungeons, Quests, Charakterentwicklung durch Nutzung |
-| Erkundungsspiele à la *Breath of the Wild* | Umwelträtsel, Fähigkeiten als Schlüssel, versteckte Wege |
-| Humorvolle RPGs à la *Fable* | Skurrile Figuren, kleine Geschichten, Entscheidungen, Ruf |
-| Insel- und Seefahrtsspiele à la *Wind Waker* / *Sea of Thieves* | Inseln, Boote, Schatzkarten, Schiffswracks |
-| Fraktions-RPGs à la *Gothic 2* | Glaubwürdiges Dorfleben, mehrere Zugänge zu Quests |
-| Schleichspiele à la *Hitman* | Alternative Lösungswege, Ablenkung (optional) |
-| Lebenssimulationen à la *Stardew Valley* | Angeln, Sammeln, Schmieden: Beschäftigung ohne Kampf |
+| Vorbild (Genre-Referenz)                                        | Was wir davon lernen                                           |
+| --------------------------------------------------------------- | -------------------------------------------------------------- |
+| Open-World-RPGs à la _Skyrim_                                   | Freiheit, Dungeons, Quests, Charakterentwicklung durch Nutzung |
+| Erkundungsspiele à la _Breath of the Wild_                      | Umwelträtsel, Fähigkeiten als Schlüssel, versteckte Wege       |
+| Humorvolle RPGs à la _Fable_                                    | Skurrile Figuren, kleine Geschichten, Entscheidungen, Ruf      |
+| Insel- und Seefahrtsspiele à la _Wind Waker_ / _Sea of Thieves_ | Inseln, Boote, Schatzkarten, Schiffswracks                     |
+| Fraktions-RPGs à la _Gothic 2_                                  | Glaubwürdiges Dorfleben, mehrere Zugänge zu Quests             |
+| Schleichspiele à la _Hitman_                                    | Alternative Lösungswege, Ablenkung (optional)                  |
+| Lebenssimulationen à la _Stardew Valley_                        | Angeln, Sammeln, Schmieden: Beschäftigung ohne Kampf           |
 
 **Die Mischung:** Open-World-RPG + Erkundungsrätsel + humorvolle Fantasy + ein bisschen Seefahrt.
 
@@ -75,14 +75,14 @@ Für ein überzeugendes Abenteuer braucht man diese Dinge nicht.
 
 Eine zusammenhängende Insel, die sich nach und nach erschließt:
 
-| Region | Charakter | Typische Inhalte |
-| --- | --- | --- |
-| **Hafenstadt** | Startgebiet | Händler, Schmied, Taverne, erste Quests |
-| **Zauberwald** | Verwunschen, grün | Goblins, Elfen, seltene Pflanzen, versteckte Höhlen |
-| **Nordgebirge** | Kalt, steil | Eisgolems, Bergwerke, Drachenhöhle |
-| **Alte Burg** | Düster, verfallen | Skelette, Geheimnisse, mächtiger Endgegner |
-| **Sumpfland** | Neblig, giftig | Hexen, Giftpflanzen, versunkene Tempel |
-| **Vergessene Küste** | Rau, abenteuerlich | Piraten, Schiffswracks, Schatzinseln |
+| Region               | Charakter          | Typische Inhalte                                    |
+| -------------------- | ------------------ | --------------------------------------------------- |
+| **Hafenstadt**       | Startgebiet        | Händler, Schmied, Taverne, erste Quests             |
+| **Zauberwald**       | Verwunschen, grün  | Goblins, Elfen, seltene Pflanzen, versteckte Höhlen |
+| **Nordgebirge**      | Kalt, steil        | Eisgolems, Bergwerke, Drachenhöhle                  |
+| **Alte Burg**        | Düster, verfallen  | Skelette, Geheimnisse, mächtiger Endgegner          |
+| **Sumpfland**        | Neblig, giftig     | Hexen, Giftpflanzen, versunkene Tempel              |
+| **Vergessene Küste** | Rau, abenteuerlich | Piraten, Schiffswracks, Schatzinseln                |
 
 **Fortschritt durch Fähigkeiten, nicht durch Level-Sperren:** Kletterfähigkeit → Gebirge; Lichtzauber → dunkler Tempel; Schlüssel → Alte Burg; Boot → Nebeninseln; Feuerzauber → überwucherte Passage.
 
