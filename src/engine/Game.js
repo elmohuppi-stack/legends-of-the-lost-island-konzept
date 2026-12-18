@@ -24,6 +24,16 @@ export class Game {
     this.running = false;
     this.frame = 0;
     this.simTime = 0;
+    this.hitStopLeft = 0;
+  }
+
+  /**
+   * Friert die Simulation für kurze Zeit ein (Trefferwirkung).
+   * Rendering läuft weiter, damit der Moment sichtbar bleibt.
+   * @param {number} seconds
+   */
+  hitStop(seconds) {
+    this.hitStopLeft = Math.max(this.hitStopLeft, seconds);
   }
 
   /**
@@ -53,7 +63,12 @@ export class Game {
     const frameSeconds = (now - this.lastTime) / 1000;
     this.lastTime = now;
 
-    const steps = this.timestep.consume(frameSeconds);
+    let steps = 0;
+    if (this.hitStopLeft > 0) {
+      this.hitStopLeft -= frameSeconds;
+    } else {
+      steps = this.timestep.consume(frameSeconds);
+    }
     for (let i = 0; i < steps; i++) {
       for (const system of this.systems) system.update(FIXED_STEP);
       this.simTime += FIXED_STEP;

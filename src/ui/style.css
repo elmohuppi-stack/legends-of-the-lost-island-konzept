@@ -28,9 +28,84 @@ body {
 #fps {
   position: absolute;
   top: 12px;
-  left: 12px;
+  right: 12px;
   font-variant-numeric: tabular-nums;
-  font-size: 14px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+#bars {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 240px;
+}
+
+.bar {
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  margin-bottom: 6px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+}
+
+.bar > div {
+  height: 100%;
+  width: 100%;
+  transition: width 0.12s linear;
+}
+
+.bar.hp > div {
+  background: linear-gradient(#ff7a6b, #d8322a);
+}
+
+.bar.stamina {
+  height: 9px;
+}
+
+.bar.stamina > div {
+  background: linear-gradient(#ffe27a, #d9a200);
+}
+
+#gold {
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+#prompt {
+  position: absolute;
+  bottom: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 16px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+#prompt.visible {
+  opacity: 1;
+}
+
+#toast {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  transition: opacity 0.3s;
+  text-align: center;
+}
+
+#toast.visible {
+  opacity: 1;
 }
 
 #hint {
@@ -38,7 +113,20 @@ body {
   bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 14px;
-  opacity: 0.85;
+  font-size: 13px;
+  opacity: 0.75;
   white-space: nowrap;
+}
+
+#fade {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+
+#fade.visible {
+  opacity: 1;
 }

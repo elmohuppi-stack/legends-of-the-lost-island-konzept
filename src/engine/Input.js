@@ -1,3 +1,6 @@
+/** Maustasten werden wie Tasten behandelt: 'Mouse0' links, 'Mouse2' rechts. */
+const MOUSE_CODES = { 0: 'Mouse0', 2: 'Mouse2' };
+
 /**
  * Tastatur- und Mauseingaben. Speichert den aktuellen Zustand und
  * sendet einmalige Ereignisse über den EventBus.
@@ -23,6 +26,17 @@ export class Input {
       if (e.code === 'F1') this.bus.emit('debug:toggle');
     };
     this.onKeyUp = (e) => this.keysDown.delete(e.code);
+    this.onMouseDown = (e) => {
+      const code = MOUSE_CODES[e.button];
+      if (!code) return;
+      if (!this.keysDown.has(code)) this.keysPressed.add(code);
+      this.keysDown.add(code);
+    };
+    this.onMouseUp = (e) => {
+      const code = MOUSE_CODES[e.button];
+      if (code) this.keysDown.delete(code);
+    };
+    this.onContextMenu = (e) => e.preventDefault();
     this.onMouseMove = (e) => {
       if (!this.locked) return;
       this.mouseDelta.x += e.movementX;
@@ -39,6 +53,9 @@ export class Input {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('mousemove', this.onMouseMove);
+    window.addEventListener('mousedown', this.onMouseDown);
+    window.addEventListener('mouseup', this.onMouseUp);
+    window.addEventListener('contextmenu', this.onContextMenu);
     this.target.addEventListener('click', this.onClick);
     document.addEventListener('pointerlockchange', this.onLockChange);
   }
@@ -64,6 +81,9 @@ export class Input {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('mousemove', this.onMouseMove);
+    window.removeEventListener('mousedown', this.onMouseDown);
+    window.removeEventListener('mouseup', this.onMouseUp);
+    window.removeEventListener('contextmenu', this.onContextMenu);
     this.target.removeEventListener('click', this.onClick);
     document.removeEventListener('pointerlockchange', this.onLockChange);
   }

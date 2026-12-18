@@ -45,24 +45,32 @@ Systeme und Technik: [PLAN.md](PLAN.md) · Warum wir das bauen: [VISION.md](VISI
 
 ### Inhalte
 
-- [ ] Kleine Landschaft (ca. 100 × 100 m): Hügel, ein paar Bäume, Steine, ein Weg
-- [ ] Spielzeugfigur (zunächst aus Primitiven, dann erstes GLB-Modell) mit Sockets
-- [ ] Third-Person-Kamera mit Maussteuerung und Kollision (kein Clipping durch Wände)
-- [ ] Laufen, Sprinten, Springen, Ausweichen (Rolle mit I-Frames)
-- [ ] Spielzeughafte Animationen: Idle, Laufen, Springen, Rolle, Angriff, Treffer, Tod
-- [ ] Ein Schwert: leichter Angriff (Kombo), schwerer Angriff (halten), Blocken
-- [ ] Ein Gegner (Goblin) mit State Machine: idle → chase → attack → dead
-- [ ] Lebenspunkte und Ausdauer für Spieler und Gegner, Treffererkennung per Hitbox
-- [ ] Trefferfeedback: Hit-Stop, Kamerawackeln, Partikel, Sound
-- [ ] Eine Truhe mit Loot (Interaktion mit „E“)
-- [ ] Minimales HUD: Leben, Ausdauer, Interaktionshinweis
-- [ ] Tod & Respawn
+- [x] Kleine Landschaft (ca. 100 × 100 m): Hügel, ein paar Bäume, Steine, ein Weg
+- [x] Spielzeugfigur (zunächst aus Primitiven, dann erstes GLB-Modell) mit Sockets
+- [x] Third-Person-Kamera mit Maussteuerung und Kollision (kein Clipping durch Wände)
+- [x] Laufen, Sprinten, Springen, Ausweichen (Rolle mit I-Frames)
+- [x] Spielzeughafte Animationen: Idle, Laufen, Springen, Rolle, Angriff, Treffer, Tod
+- [x] Ein Schwert: leichter Angriff (Kombo), schwerer Angriff (halten), Blocken
+- [x] Ein Gegner (Goblin) mit State Machine: idle → chase → attack → dead
+- [x] Lebenspunkte und Ausdauer für den Spieler, Lebenspunkte für Gegner (Gegner ohne Ausdauer), Treffererkennung per Hitbox
+- [x] Trefferfeedback: Hit-Stop, Kamerawackeln, Partikel, Sound
+- [x] Eine Truhe mit Loot (Interaktion mit „E“)
+- [x] Minimales HUD: Leben, Ausdauer, Interaktionshinweis
+- [x] Tod & Respawn
 
 ### Fertig, wenn
 
 - Ein unbeteiligter Testspieler den Goblin besiegt, die Truhe öffnet und **noch einmal spielen möchte**.
 - Bewegung und Kampf fühlen sich direkt und reaktionsschnell an.
 - Stabile 60 FPS auf dem Entwicklungsrechner.
+
+**Umsetzungsnotizen (Stand Phase 1):**
+
+- Gelände ist analytisch (`heightAt`), die Bewegung nutzt einen eigenen Figuren-Controller mit Kreis-Kollision statt Rapier-Character-Controller. Rapier steuert die Kisten. Vorteil: deterministisch und leicht zu testen.
+- Die Figur wird rein prozedural animiert (Posen mit weicher Gelenk-Interpolation), es gibt noch keine GLB-Modelle.
+- Sound ist synthetisch (Web Audio), keine Audiodateien.
+- Steuerung: Leertaste weicht aus, wenn ein Gegner in 6 m Nähe ist, sonst springt sie.
+- Offen für den Playtest: ob sich Kampf und Ausweichen „richtig“ anfühlen (Abschnitt „Fertig, wenn“ verlangt einen unbeteiligten Tester).
 
 ### Nicht in dieser Phase
 

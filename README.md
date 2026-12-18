@@ -6,7 +6,7 @@ Ein 3D-Fantasy-Abenteuer für den Browser: freie Erkundung, Dungeons, Kämpfe, M
 
 > Inspiriert von den Mechaniken großer Open-World-RPGs, Erkundungs- und Abenteuerspiele, aber ein eigenständiges Spiel und kein Nachbau.
 
-**Status:** Konzeptphase, noch kein Code.
+**Status:** Phase 1 (spielbarer Prototyp) umgesetzt, Phase 2 als Nächstes.
 
 ---
 
@@ -101,8 +101,8 @@ npm test
 ## Roadmap
 
 1. **Phase 0:** Fundament
-2. **Phase 1:** Spielbarer Prototyp (Figur, Schwert, Goblin, Truhe) ← _nächster Schritt_
-3. **Phase 2:** RPG-Grundgerüst
+2. **Phase 1:** Spielbarer Prototyp (Figur, Schwert, Goblin, Truhe) ✅
+3. **Phase 2:** RPG-Grundgerüst ← _nächster Schritt_
 4. **Phase 3:** Die Abenteuerwelt
 5. **Phase 4:** Das eigentliche Abenteuer
 6. **Phase 5:** Feinschliff & Release

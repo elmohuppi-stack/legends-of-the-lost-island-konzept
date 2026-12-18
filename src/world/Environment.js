@@ -1,11 +1,9 @@
 import * as THREE from 'three';
 
 /**
- * Grundausstattung der Szene: Himmel, Nebel, Licht und Boden (Platzhalter).
- * Der Boden hat noch keine echte Geländeform, das kommt in Phase 1.
+ * Grundausstattung der Szene: Himmel, Nebel und Licht. Das Gelände kommt aus Level.js.
  *
  * @param {THREE.Scene} scene Szene, in die alles eingehängt wird.
- * @returns {{ ground: THREE.Mesh }}
  */
 export function createEnvironment(scene) {
   scene.background = new THREE.Color('#9fd3e8');
@@ -27,11 +25,5 @@ export function createEnvironment(scene) {
   scene.add(sun);
   scene.add(sun.target);
 
-  const groundMat = new THREE.MeshStandardMaterial({ color: '#7fb35a', roughness: 0.9 });
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(200, 1, 200), groundMat);
-  ground.position.y = -0.5;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  return { ground };
+  return {};
 }
