@@ -60,6 +60,11 @@ export class DayCycle {
     this.elapsed += dt;
   }
 
+  /** @param {number} elapsed Gespeicherte Spielzeit in Sekunden. */
+  restore(elapsed) {
+    this.elapsed = elapsed;
+  }
+
   /** Aktuelle Uhrzeit in Stunden, 0 bis 24. */
   get hour() {
     return ((this.elapsed % this.dayLength) / this.dayLength) * 24;

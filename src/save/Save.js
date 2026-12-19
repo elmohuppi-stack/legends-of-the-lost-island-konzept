@@ -8,14 +8,26 @@ export const SAVE_FORMAT = 1;
  * @param {{ toJSON: () => object }} state GameState
  * @param {{ x: number, z: number, yaw: number, stats: { hp: number } }} player
  * @param {number} [now=Date.now()]
+ * @param {number | null} [timeElapsed=null] Spielzeit in Sekunden (DayCycle.elapsed).
  */
-export function buildSave(state, player, now = Date.now()) {
+export function buildSave(state, player, now = Date.now(), timeElapsed = null) {
   return {
     format: SAVE_FORMAT,
     savedAt: now,
     state: state.toJSON(),
     player: { x: player.x, z: player.z, yaw: player.yaw, hp: player.stats.hp },
+    // Ältere Stände ohne „time“ bleiben gültig, siehe savedTime().
+    ...(timeElapsed === null ? {} : { time: { elapsed: timeElapsed } }),
   };
+}
+
+/**
+ * Gespeicherte Spielzeit eines Standes oder null, wenn der Stand keine enthält.
+ * @param {any} data
+ * @returns {number | null}
+ */
+export function savedTime(data) {
+  return typeof data?.time?.elapsed === 'number' ? data.time.elapsed : null;
 }
 
 /**

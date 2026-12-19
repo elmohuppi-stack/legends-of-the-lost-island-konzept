@@ -4,6 +4,7 @@ import { Physics } from './engine/Physics.js';
 import { ThirdPersonCamera, MOUSE_SENSITIVITY } from './engine/ThirdPersonCamera.js';
 import { createEnvironment, applyLighting } from './world/Environment.js';
 import { DayCycle, lightingAt } from './world/DayCycle.js';
+import { regionAt } from './world/Terrain.js';
 import { Level } from './world/Level.js';
 import { Player, ARROW_SPEED } from './characters/Player.js';
 import { CombatSystem } from './combat/CombatSystem.js';
@@ -19,7 +20,7 @@ import { DialogRunner } from './gameplay/Dialog.js';
 import { rollLoot } from './gameplay/Loot.js';
 import { slotFor } from './gameplay/Inventory.js';
 import { PALETTES, PALETTE_LABELS, resolveColors, cycleLook } from './gameplay/Appearance.js';
-import { buildSave, applySave } from './save/Save.js';
+import { buildSave, applySave, savedTime } from './save/Save.js';
 import { writeSave, readSave, takePendingLoad, requestLoadAfterReload } from './save/SaveStore.js';
 import itemsData from './data/items.json';
 import enemyData from './data/enemies.json';
@@ -64,11 +65,16 @@ async function boot() {
   });
   const pendingSlot = takePendingLoad();
   let savedPlayer = null;
+  let savedElapsed = null;
   let loadFailed = false;
   if (pendingSlot) {
     const data = await readSave(pendingSlot).catch(() => undefined);
-    if (data) savedPlayer = applySave(data, state);
-    else loadFailed = true;
+    if (data) {
+      savedPlayer = applySave(data, state);
+      savedElapsed = savedTime(data);
+    } else {
+      loadFailed = true;
+    }
   }
 
   const physics = await Physics.create();
@@ -76,6 +82,7 @@ async function boot() {
   const { scene, camera, input, bus } = game;
   const env = createEnvironment(scene);
   const dayCycle = new DayCycle(worldData.time);
+  if (savedElapsed !== null) dayCycle.restore(savedElapsed);
 
   const settings = loadSettings();
   const sound = new Sound(bus);
@@ -98,6 +105,7 @@ async function boot() {
   let dead = false;
   let respawnTimer = 0;
   let autosaveTimer = 0;
+  let currentRegion = null;
   const slotInfo = SLOT_IDS.map((id) => ({ id, savedAt: null }));
 
   const toast = (text) => hud.toast(text);
@@ -381,7 +389,7 @@ async function boot() {
 
   const saveTo = async (slot, quiet = false) => {
     try {
-      await writeSave(slot, buildSave(state, player));
+      await writeSave(slot, buildSave(state, player, undefined, dayCycle.elapsed));
       if (!quiet) toast('Spielstand gespeichert');
     } catch (err) {
       console.warn('Speichern fehlgeschlagen', err);
@@ -615,6 +623,12 @@ async function boot() {
       if (!ui.modal) dayCycle.advance(dt);
       applyLighting(env, scene, lightingAt(dayCycle.hour));
       hud.setClock(dayCycle.clockText());
+      // Beim Betreten einer Region kurz ihren Namen zeigen.
+      const region = regionAt(player.x, player.z);
+      if (region?.id !== currentRegion?.id) {
+        currentRegion = region;
+        if (region) hud.toast(region.name);
+      }
 
       updateMarks();
       drainQuestEvents();
