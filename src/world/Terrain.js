@@ -1,13 +1,58 @@
 import * as THREE from 'three';
+import regionsData from '../data/regions.json';
 
-/** Halbe Kantenlänge der spielbaren Insel-Fläche in Metern (100 × 100 m). */
-export const HALF_SIZE = 50;
+/** Halbe Kantenlänge der spielbaren Insel in Metern (240 × 240 m). */
+export const HALF_SIZE = 120;
 
 /** Radius um den Startpunkt, in dem das Gelände völlig eben ist. */
 export const FLAT_RADIUS = 14;
 /** Mitte und Radius des Dorfes (ebenes Gelände). */
 export const VILLAGE_CENTER = { x: -22, z: 0 };
 export const VILLAGE_RADIUS = 13;
+
+/** Regionen der Insel (Daten in data/regions.json). */
+export const REGIONS = regionsData.regions;
+
+/**
+ * Gewicht einer Region an (x, z): 1 im Kern, 0 am Rand, weicher Übergang dazwischen.
+ * @param {{x: number, z: number, radius: number}} region
+ * @param {number} x
+ * @param {number} z
+ * @returns {number}
+ */
+function regionWeight(region, x, z) {
+  const d = Math.hypot(x - region.x, z - region.z);
+  return 1 - THREE.MathUtils.smoothstep(d, region.radius * 0.4, region.radius);
+}
+
+/**
+ * Region an Position (x, z) oder null, wenn außerhalb aller Regionen (Wildnis).
+ * Bei Überlappung gewinnt die Region mit dem größeren Gewicht.
+ * @param {number} x
+ * @param {number} z
+ * @returns {(typeof REGIONS)[number] | null}
+ */
+export function regionAt(x, z) {
+  let best = null;
+  let bestWeight = 0;
+  for (const region of REGIONS) {
+    const w = regionWeight(region, x, z);
+    if (w > bestWeight) {
+      best = region;
+      bestWeight = w;
+    }
+  }
+  return best;
+}
+
+/** Zusätzliche Höhe durch Gebirgsregionen (Nordgebirge). */
+function regionRise(x, z) {
+  let rise = 0;
+  for (const region of REGIONS) {
+    if (region.rise) rise += region.rise * regionWeight(region, x, z);
+  }
+  return rise;
+}
 
 /**
  * Höhe des Geländes an Position (x, z). Rein analytisch und deterministisch:
@@ -28,11 +73,11 @@ export function heightAt(x, z) {
     VILLAGE_RADIUS,
     VILLAGE_RADIUS + 10,
   );
-  return raw * Math.min(toStart, toVillage);
+  return raw * Math.min(toStart, toVillage) + regionRise(x, z);
 }
 
 /**
- * Baut das sichtbare Gelände als Mesh mit Vertex-Farben (Gras, Weg, Erde).
+ * Baut das sichtbare Gelände als Mesh mit Vertex-Farben (Gras, Weg, Erde, Regionsfarben).
  * @param {number} [segments=100]
  * @returns {THREE.Mesh}
  */
@@ -47,7 +92,9 @@ export function createTerrainMesh(segments = 100) {
   const grassDark = new THREE.Color('#5d9444');
   const dirt = new THREE.Color('#9c7a4e');
   const path = new THREE.Color('#c9a66b');
+  const snow = new THREE.Color('#eef2f5');
   const tmp = new THREE.Color();
+  const regionColors = REGIONS.map((r) => new THREE.Color(r.tint));
 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -59,6 +106,14 @@ export function createTerrainMesh(segments = 100) {
     const variation = 0.5 + 0.5 * Math.sin(x * 0.7) * Math.cos(z * 0.9);
     tmp.copy(grassDark).lerp(grass, variation);
     if (h > 2.2) tmp.lerp(dirt, Math.min((h - 2.2) / 1.5, 1));
+    // Regionsfarbe: Hafenstadt sandig, Zauberwald moosig, Nordgebirge felsig.
+    REGIONS.forEach((region, idx) => {
+      const w = regionWeight(region, x, z);
+      if (w > 0) tmp.lerp(regionColors[idx], w * region.tintStrength);
+      if (region.snowLine !== undefined && h > region.snowLine) {
+        tmp.lerp(snow, Math.min((h - region.snowLine) / 4, 1) * w);
+      }
+    });
     // Weg vom Start nach Osten (entlang z = 0).
     if (x > FLAT_RADIUS && Math.abs(z) < 1.4) tmp.lerp(path, 0.85);
 

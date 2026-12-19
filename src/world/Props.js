@@ -53,12 +53,13 @@ export function createProps({ seed = 1, keepClear = [] } = {}) {
   const isClear = (x, z, margin) =>
     keepClear.some((c) => Math.hypot(x - c.x, z - c.z) < c.radius + margin);
 
-  const placeCount = { trees: 70, rocks: 35 };
+  // Anzahl skaliert mit der Inselfläche (240 × 240 m statt 100 × 100 m).
+  const placeCount = { trees: 220, rocks: 110 };
   let attempts = 0;
   let trees = 0;
   let rocks = 0;
 
-  while ((trees < placeCount.trees || rocks < placeCount.rocks) && attempts < 4000) {
+  while ((trees < placeCount.trees || rocks < placeCount.rocks) && attempts < 20000) {
     attempts += 1;
     const x = (rand() * 2 - 1) * (HALF_SIZE - 3);
     const z = (rand() * 2 - 1) * (HALF_SIZE - 3);

@@ -34,7 +34,7 @@ export class Level {
     this.state = state;
     this.enemyData = enemyData;
 
-    scene.add(createTerrainMesh(100));
+    scene.add(createTerrainMesh(200));
 
     const camp = world.camp;
     const keepClear = [
