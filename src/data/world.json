@@ -79,6 +79,49 @@
         "pants": "#303640",
         "hair": "#1e1e1e"
       }
+    },
+    {
+      "id": "harbor",
+      "name": "Hafenmeister Ragnar",
+      "x": 66,
+      "z": 9,
+      "yaw": 1.2,
+      "role": "harbor",
+      "colors": {
+        "skin": "#d9a27a",
+        "tunic": "#2e5a6e",
+        "pants": "#3a3a3a",
+        "hair": "#6b4f2a"
+      },
+      "beard": true
+    },
+    {
+      "id": "tavern",
+      "name": "Wirtin Liss",
+      "x": 78,
+      "z": 9,
+      "yaw": -1.0,
+      "role": "innkeeper",
+      "colors": {
+        "skin": "#e8b48a",
+        "tunic": "#8a3b2e",
+        "pants": "#2e2e3a",
+        "hair": "#b5651d"
+      }
+    },
+    {
+      "id": "harbor_guard",
+      "name": "Wache Jorn",
+      "x": 72,
+      "z": 18,
+      "yaw": 3.1,
+      "role": "guard",
+      "colors": {
+        "skin": "#c98e62",
+        "tunic": "#4f5d6e",
+        "pants": "#303640",
+        "hair": "#1e1e1e"
+      }
     }
   ],
   "pickups": [

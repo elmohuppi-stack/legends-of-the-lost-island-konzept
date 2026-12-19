@@ -5,6 +5,7 @@ import {
   heightAt,
   isWaterAt,
   VILLAGE_CENTER,
+  HARBOR_CENTER,
 } from './Terrain.js';
 import { createProps } from './Props.js';
 import { Chest } from './Chest.js';
@@ -48,6 +49,7 @@ export class Level {
     const keepClear = [
       { x: SPAWN.x, z: SPAWN.z, radius: 12 },
       { x: VILLAGE_CENTER.x, z: VILLAGE_CENTER.z, radius: 16 },
+      { x: HARBOR_CENTER.x, z: HARBOR_CENTER.z, radius: 16 },
       { x: camp.x, z: camp.z, radius: 10 },
       ...world.chests.map((c) => ({ x: c.x, z: c.z, radius: 3 })),
       ...world.pickups.map((p) => ({ x: p.x, z: p.z, radius: 2 })),
@@ -58,6 +60,8 @@ export class Level {
 
     const village = buildVillage(scene, VILLAGE_CENTER, heightAt);
     this.colliders.push(...village.colliders);
+    const harbor = buildVillage(scene, HARBOR_CENTER, heightAt);
+    this.colliders.push(...harbor.colliders);
 
     // Unsichtbarer Boden für Rapier.
     physics.addBox(0, -0.5, 0, 60, 0.5, 60, false);

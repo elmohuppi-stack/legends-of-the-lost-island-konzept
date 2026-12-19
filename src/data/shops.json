@@ -16,5 +16,9 @@
   "merchant": {
     "title": "Hakons Waren",
     "items": ["jagdbogen", "pfeil", "heiltrank", "umhang_des_waldes", "holzschild"]
+  },
+  "tavern": {
+    "title": "Liss' Taverne",
+    "items": ["heiltrank"]
   }
 }

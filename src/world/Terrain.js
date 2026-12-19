@@ -23,6 +23,10 @@ export const SEA_DEPTH = 5;
  */
 export const WATER_LEVEL = -3.9;
 
+/** Mitte und Radius der Hafenstadt (ebenes Gelände, entspricht der Region „hafenstadt“). */
+export const HARBOR_CENTER = { x: 72, z: 10 };
+export const HARBOR_RADIUS = 13;
+
 /** Regionen der Insel (Daten in data/regions.json). */
 export const REGIONS = regionsData.regions;
 
@@ -89,15 +93,21 @@ export function heightAt(x, z) {
     2.4 * Math.sin(x * 0.05) * Math.cos(z * 0.06) +
     1.1 * Math.sin(x * 0.13 + z * 0.07 + 1.3) +
     0.35 * Math.sin(x * 0.31) * Math.cos(z * 0.27);
-  // Weicher Übergang von eben (Start und Dorf) zum Gelände.
+  // Weicher Übergang von eben (Start, Dorf, Hafen) zum Gelände.
   const toStart = THREE.MathUtils.smoothstep(Math.hypot(x, z), FLAT_RADIUS, FLAT_RADIUS + 10);
   const toVillage = THREE.MathUtils.smoothstep(
     Math.hypot(x - VILLAGE_CENTER.x, z - VILLAGE_CENTER.z),
     VILLAGE_RADIUS,
     VILLAGE_RADIUS + 10,
   );
+  const toHarbor = THREE.MathUtils.smoothstep(
+    Math.hypot(x - HARBOR_CENTER.x, z - HARBOR_CENTER.z),
+    HARBOR_RADIUS,
+    HARBOR_RADIUS + 10,
+  );
+  const flat = Math.min(toStart, toVillage, toHarbor);
   const land = landFactor(x, z);
-  return raw * Math.min(toStart, toVillage) * land - (1 - land) * SEA_DEPTH + regionRise(x, z);
+  return raw * flat * land - (1 - land) * SEA_DEPTH + regionRise(x, z);
 }
 
 /**
