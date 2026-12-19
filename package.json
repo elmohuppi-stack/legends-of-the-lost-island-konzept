@@ -1,8 +1,8 @@
 {
-  "name": "legends-of-the-lost-island",
+  "name": "skyrim-legends-of-the-lost-island",
   "version": "0.0.1",
   "private": true,
-  "description": "Arbeitstitel: LEGENDS OF THE LOST ISLAND – 3D-Fantasy-Abenteuer im Browser",
+  "description": "Arbeitstitel: SKYRIM – LEGENDS OF THE LOST ISLAND – 3D-Fantasy-Abenteuer im Browser",
   "type": "module",
   "scripts": {
     "test": "vitest run",
