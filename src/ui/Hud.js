@@ -7,6 +7,8 @@ export class Hud {
     this.hpFill = document.getElementById('hp-fill');
     this.staminaFill = document.getElementById('stamina-fill');
     this.gold = document.getElementById('gold');
+    this.clock = document.getElementById('clock');
+    this.lastClock = null;
     this.prompt = document.getElementById('prompt');
     this.toastEl = document.getElementById('toast');
     this.fade = document.getElementById('fade');
@@ -22,6 +24,13 @@ export class Hud {
     this.hpFill.style.width = `${(stats.hp / stats.maxHp) * 100}%`;
     this.staminaFill.style.width = `${(stats.stamina / stats.maxStamina) * 100}%`;
     this.gold.textContent = `${gold} Gold`;
+  }
+
+  /** @param {string} text Uhrzeit, z. B. „Tag 1 · 08:00“. */
+  setClock(text) {
+    if (text === this.lastClock) return;
+    this.lastClock = text;
+    this.clock.textContent = text;
   }
 
   /** @param {string | null} text */

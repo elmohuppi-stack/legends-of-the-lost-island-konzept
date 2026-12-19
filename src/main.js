@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Game } from './engine/Game.js';
 import { Physics } from './engine/Physics.js';
 import { ThirdPersonCamera, MOUSE_SENSITIVITY } from './engine/ThirdPersonCamera.js';
-import { createEnvironment } from './world/Environment.js';
+import { createEnvironment, applyLighting } from './world/Environment.js';
+import { DayCycle, lightingAt } from './world/DayCycle.js';
 import { Level } from './world/Level.js';
 import { Player, ARROW_SPEED } from './characters/Player.js';
 import { CombatSystem } from './combat/CombatSystem.js';
@@ -73,7 +74,8 @@ async function boot() {
   const physics = await Physics.create();
   const game = new Game(canvas);
   const { scene, camera, input, bus } = game;
-  createEnvironment(scene);
+  const env = createEnvironment(scene);
+  const dayCycle = new DayCycle(worldData.time);
 
   const settings = loadSettings();
   const sound = new Sound(bus);
@@ -609,6 +611,10 @@ async function boot() {
       effects.update(dt);
       hud.update(player.stats, state.inventory.gold);
       hud.tick(dt);
+      // Die Zeit läuft nicht, solange ein Menü offen ist.
+      if (!ui.modal) dayCycle.advance(dt);
+      applyLighting(env, scene, lightingAt(dayCycle.hour));
+      hud.setClock(dayCycle.clockText());
 
       updateMarks();
       drainQuestEvents();

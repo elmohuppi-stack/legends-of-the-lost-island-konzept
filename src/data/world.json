@@ -1,4 +1,8 @@
 {
+  "time": {
+    "dayLength": 900,
+    "startHour": 8
+  },
   "village": {
     "x": -22,
     "z": 0,

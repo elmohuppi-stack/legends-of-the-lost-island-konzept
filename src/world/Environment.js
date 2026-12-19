@@ -2,14 +2,17 @@ import * as THREE from 'three';
 
 /**
  * Grundausstattung der Szene: Himmel, Nebel und Licht. Das Gelände kommt aus Level.js.
+ * Die Beleuchtung wechselt mit der Tageszeit, siehe applyLighting().
  *
  * @param {THREE.Scene} scene Szene, in die alles eingehängt wird.
+ * @returns {{ sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight }}
  */
 export function createEnvironment(scene) {
   scene.background = new THREE.Color('#9fd3e8');
   scene.fog = new THREE.Fog('#9fd3e8', 60, 220);
 
-  scene.add(new THREE.HemisphereLight('#ffffff', '#5a7a3a', 1.1));
+  const hemi = new THREE.HemisphereLight('#ffffff', '#5a7a3a', 1.1);
+  scene.add(hemi);
 
   const sun = new THREE.DirectionalLight('#fff3d6', 2.2);
   sun.position.set(30, 50, 20);
@@ -25,5 +28,19 @@ export function createEnvironment(scene) {
   scene.add(sun);
   scene.add(sun.target);
 
-  return {};
+  return { sun, hemi };
+}
+
+/**
+ * Setzt Himmel, Nebel und Lichtstärken auf den Stand einer Tageszeit.
+ * @param {{ sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight }} env Rückgabe von createEnvironment.
+ * @param {THREE.Scene} scene
+ * @param {ReturnType<import('./DayCycle.js').lightingAt>} lighting Rückgabe von lightingAt.
+ */
+export function applyLighting(env, scene, lighting) {
+  scene.background.copy(lighting.sky);
+  scene.fog.color.copy(lighting.sky);
+  env.sun.intensity = lighting.sun;
+  env.hemi.intensity = lighting.hemi;
+  env.sun.position.set(lighting.sunPosition.x, lighting.sunPosition.y, lighting.sunPosition.z);
 }
