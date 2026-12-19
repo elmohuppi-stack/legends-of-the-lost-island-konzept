@@ -1,8 +1,8 @@
 {
-  "name": "skyrim-legends-of-the-lost-island",
+  "name": "skyrim-runenweg",
   "version": "0.0.1",
   "private": true,
-  "description": "Arbeitstitel: SKYRIM – LEGENDS OF THE LOST ISLAND – 3D-Fantasy-Abenteuer im Browser",
+  "description": "Arbeitstitel: Skyrim Runenweg – 3D-Fantasy-Abenteuer im Browser",
   "type": "module",
   "scripts": {
     "test": "vitest run",

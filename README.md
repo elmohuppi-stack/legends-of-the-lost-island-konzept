@@ -1,4 +1,4 @@
-# SKYRIM – LEGENDS OF THE LOST ISLAND
+# Skyrim Runenweg
 
 _(Arbeitstitel)_
 
