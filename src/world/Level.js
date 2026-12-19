@@ -96,6 +96,7 @@ export class Level {
           home: { x: e.x, z: e.z },
           groundAt: heightAt,
           colliders: this.colliders,
+          isWater: isWaterAt,
           onFlee: (enemy) => this.alarm(enemy),
         }),
     );

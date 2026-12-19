@@ -24,8 +24,19 @@ export class Enemy {
    * @param {(x: number, z: number) => number} opts.groundAt
    * @param {{ x: number, z: number, r: number }[]} opts.colliders
    * @param {(enemy: Enemy) => void} [opts.onFlee] Wird gerufen, wenn der Gegner flieht (Alarm)
+   * @param {(x: number, z: number) => boolean} [opts.isWater] Wasser ist unbegehbar.
    */
-  constructor({ id, type, config, scene, home, groundAt, colliders, onFlee = () => {} }) {
+  constructor({
+    id,
+    type,
+    config,
+    scene,
+    home,
+    groundAt,
+    colliders,
+    onFlee = () => {},
+    isWater = () => false,
+  }) {
     this.id = id;
     this.type = type;
     this.config = config;
@@ -35,6 +46,7 @@ export class Enemy {
     this.groundAt = groundAt;
     this.colliders = colliders;
     this.onFlee = onFlee;
+    this.isWater = isWater;
     this.maxHp = config.hp;
 
     this.figure = new ToyFigure(config.colors, { scale: config.scale, ears: config.ears });
@@ -234,6 +246,8 @@ export class Enemy {
         break;
     }
 
+    const prevX = this.x;
+    const prevZ = this.z;
     if (target && speed > 0) {
       const dx = target.x - this.x;
       const dz = target.z - this.z;
@@ -254,6 +268,11 @@ export class Enemy {
     pushOutOfCircles(p, c.scale * 0.35, this.colliders);
     this.x = p.x;
     this.z = p.z;
+    // Gegner laufen nicht ins Wasser: der Schritt wird zurückgenommen.
+    if (this.isWater(this.x, this.z)) {
+      this.x = prevX;
+      this.z = prevZ;
+    }
     this.y = this.groundAt(this.x, this.z);
 
     this.#animate(dt, speed);
