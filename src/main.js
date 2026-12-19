@@ -579,6 +579,7 @@ async function boot() {
           enemyNear,
           colliders: level.colliders,
           groundAt: level.groundAt,
+          isWater: level.isWater,
         });
         level.updateEnemies(dt, {
           player: player.position,

@@ -46,6 +46,7 @@ const MAX_ARMOR_REDUCTION = 0.4;
  * @property {boolean} enemyNear
  * @property {{ x: number, z: number, r: number }[]} colliders
  * @property {(x: number, z: number) => number} groundAt
+ * @property {(x: number, z: number) => boolean} [isWater] Wasser ist unbegehbar.
  */
 
 /**
@@ -286,6 +287,8 @@ export class Player {
       this.state === 'heavy' ||
       this.state === 'roll' ||
       (this.moving && speed === SPRINT_SPEED);
+    const prevX = this.x;
+    const prevZ = this.z;
     if (speed > 0 && (mx !== 0 || mz !== 0)) {
       this.x += mx * speed * dt;
       this.z += mz * speed * dt;
@@ -297,6 +300,11 @@ export class Player {
     pushOutOfCircles(p, PLAYER_RADIUS, ctx.colliders);
     this.x = p.x;
     this.z = p.z;
+    // Ins Wasser zu gehen ist nicht möglich: der Schritt wird zurückgenommen.
+    if (ctx.isWater && ctx.isWater(this.x, this.z)) {
+      this.x = prevX;
+      this.z = prevZ;
+    }
 
     // Blickrichtung: folgt der Bewegung, außer im Angriff und beim Spannen.
     if (this.moving && !this.isBusy && this.state !== 'block') {

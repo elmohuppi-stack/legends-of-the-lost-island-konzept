@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { heightAt, HALF_SIZE } from './Terrain.js';
+import { heightAt, isWaterAt, HALF_SIZE } from './Terrain.js';
 
 /**
  * Kleine, deterministische Zufallszahlen (mulberry32). Gleicher Seed, gleiche Welt.
@@ -66,6 +66,7 @@ export function createProps({ seed = 1, keepClear = [] } = {}) {
     const wantTree = trees < placeCount.trees && (rocks >= placeCount.rocks || rand() < 0.66);
     const margin = wantTree ? 1.2 : 1.0;
     if (isClear(x, z, margin)) continue;
+    if (isWaterAt(x, z)) continue;
     // Bäume nicht auf Hänge setzen, Felsen dürfen überall liegen.
     if (wantTree && Math.abs(heightAt(x + 1, z) - heightAt(x - 1, z)) > 0.8) continue;
     // Zu dichte Props vermeiden.

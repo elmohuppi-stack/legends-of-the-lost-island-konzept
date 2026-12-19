@@ -1,5 +1,11 @@
 import * as THREE from 'three';
-import { createTerrainMesh, heightAt, VILLAGE_CENTER } from './Terrain.js';
+import {
+  createTerrainMesh,
+  createWaterMesh,
+  heightAt,
+  isWaterAt,
+  VILLAGE_CENTER,
+} from './Terrain.js';
 import { createProps } from './Props.js';
 import { Chest } from './Chest.js';
 import { Crates } from './Crates.js';
@@ -35,6 +41,8 @@ export class Level {
     this.enemyData = enemyData;
 
     scene.add(createTerrainMesh(200));
+    scene.add(createWaterMesh());
+    this.isWater = isWaterAt;
 
     const camp = world.camp;
     const keepClear = [

@@ -10,6 +10,19 @@ export const FLAT_RADIUS = 14;
 export const VILLAGE_CENTER = { x: -22, z: 0 };
 export const VILLAGE_RADIUS = 13;
 
+/** Ab diesem Abstand zur Mitte sinkt das Gelände zum Meer hin. */
+export const SHORE_START = 80;
+/** Ab diesem Abstand liegt der Meeresboden ganz unter Wasser (Inselrand). */
+export const ISLAND_RADIUS = 100;
+/** Tiefe des Meeresbodens am Inselrand in Metern. */
+export const SEA_DEPTH = 5;
+/**
+ * Höhe des Meeresspiegels. Alles darunter ist Wasser und unbegehbar.
+ * Liegt tiefer als jede Senke im Inland (die Geländeamplitude ist höchstens 3,85 m),
+ * damit nur der Küstenrand unter Wasser liegt.
+ */
+export const WATER_LEVEL = -3.9;
+
 /** Regionen der Insel (Daten in data/regions.json). */
 export const REGIONS = regionsData.regions;
 
@@ -55,6 +68,16 @@ function regionRise(x, z) {
 }
 
 /**
+ * Anteil Land an (x, z): 1 in der Inselmitte, 0 am Inselrand.
+ * @param {number} x
+ * @param {number} z
+ * @returns {number}
+ */
+function landFactor(x, z) {
+  return 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), SHORE_START, ISLAND_RADIUS);
+}
+
+/**
  * Höhe des Geländes an Position (x, z). Rein analytisch und deterministisch:
  * gleiche Eingabe, gleiche Höhe. Dadurch kann Kollision ohne Raycasts auskommen.
  * @param {number} x
@@ -73,7 +96,37 @@ export function heightAt(x, z) {
     VILLAGE_RADIUS,
     VILLAGE_RADIUS + 10,
   );
-  return raw * Math.min(toStart, toVillage) + regionRise(x, z);
+  const land = landFactor(x, z);
+  return raw * Math.min(toStart, toVillage) * land - (1 - land) * SEA_DEPTH + regionRise(x, z);
+}
+
+/**
+ * Liegt an (x, z) Wasser (Meer oder Senke unter dem Meeresspiegel)?
+ * @param {number} x
+ * @param {number} z
+ * @returns {boolean}
+ */
+export function isWaterAt(x, z) {
+  return heightAt(x, z) < WATER_LEVEL;
+}
+
+/**
+ * Wasserfläche des Meeres. Reicht über die Insel hinaus, damit der Horizont nicht endet.
+ * @returns {THREE.Mesh}
+ */
+export function createWaterMesh() {
+  const geo = new THREE.PlaneGeometry(600, 600);
+  geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshStandardMaterial({
+    color: '#2f7fa8',
+    roughness: 0.25,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.82,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.y = WATER_LEVEL;
+  return mesh;
 }
 
 /**
@@ -92,6 +145,7 @@ export function createTerrainMesh(segments = 100) {
   const grassDark = new THREE.Color('#5d9444');
   const dirt = new THREE.Color('#9c7a4e');
   const path = new THREE.Color('#c9a66b');
+  const sand = new THREE.Color('#d8c48a');
   const snow = new THREE.Color('#eef2f5');
   const tmp = new THREE.Color();
   const regionColors = REGIONS.map((r) => new THREE.Color(r.tint));
@@ -106,6 +160,9 @@ export function createTerrainMesh(segments = 100) {
     const variation = 0.5 + 0.5 * Math.sin(x * 0.7) * Math.cos(z * 0.9);
     tmp.copy(grassDark).lerp(grass, variation);
     if (h > 2.2) tmp.lerp(dirt, Math.min((h - 2.2) / 1.5, 1));
+    // Sandstrand unmittelbar über dem Meeresspiegel.
+    const shore = THREE.MathUtils.clamp((WATER_LEVEL + 0.9 - h) / 0.6, 0, 1);
+    tmp.lerp(sand, shore);
     // Regionsfarbe: Hafenstadt sandig, Zauberwald moosig, Nordgebirge felsig.
     REGIONS.forEach((region, idx) => {
       const w = regionWeight(region, x, z);
