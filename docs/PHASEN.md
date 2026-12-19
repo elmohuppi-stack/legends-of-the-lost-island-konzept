@@ -130,22 +130,27 @@ Zusätzlich per Konsole geprüft (Dev-Server, Zustand direkt über `window.__sta
 
 ### Welt
 
-- [ ] Höhenkarte der Insel Eldoria, Chunk-System mit Streaming
-- [ ] Prozedurale Vegetation (InstancedMesh, Seed-basiert)
-- [ ] Wasser, Küste, Nebel, Sichtweite
-- [ ] **Tag-Nacht-Wechsel** (Licht, Himmel, NPC-Grundroutinen: arbeiten/schlafen)
-- [ ] Regionen zunächst: **Hafenstadt**, **Zauberwald**, **Nordgebirge** (Rest vorbereitet)
-- [ ] Weltkarte mit Nebel des Unentdeckten, entdeckte Orte, Schnellreise (optional)
+- [ ] Höhenkarte der Insel Eldoria, Chunk-System mit Streaming (Höhenkarte fertig, 240 × 240 m; Chunk-Streaming offen, bei dieser Größe nicht nötig)
+- [x] Prozedurale Vegetation (InstancedMesh, Seed-basiert) (Bäume und Felsen; Gras und Büsche fehlen)
+- [x] Wasser, Küste, Nebel, Sichtweite
+- [ ] **Tag-Nacht-Wechsel** (Licht, Himmel, NPC-Grundroutinen: arbeiten/schlafen) (Licht und Himmel fertig, mit Uhr im HUD und Speicherung; NPC-Routinen offen)
+- [x] Regionen zunächst: **Hafenstadt**, **Zauberwald**, **Nordgebirge** (Rest vorbereitet) (als Zonen mit Name und Färbung, Nordgebirge mit Schnee; Inhalt folgt)
+- [x] Weltkarte mit Nebel des Unentdeckten, entdeckte Orte, Schnellreise (optional) (Karte mit M, Schnellreise fehlt)
 - [ ] Regionsabhängige Musik und Ambience
 
 ### Inhalte
 
-- [ ] **Hafenstadt** mit Händlern, Schmied, Taverne, Wachen
+- [ ] **Hafenstadt** mit Händlern, Schmied, Taverne, Wachen (Siedlung, Hafenmeister, Wirtin mit Heiltrank, Wache; Schmied fehlt, Taverne ist bisher nur der Händler-Dialog)
 - [ ] **2–3 Dungeons** (Höhle, Gruft, Turmruine): Fallen, Schlüssel, Schalter, Truhen, Mini-Boss
 - [ ] Versteckte Schätze und Geheimnisse (mindestens 10 Fundorte)
 - [ ] 6–10 Nebenquests aller fünf Quest-Arten
 - [ ] Erste sichtbare Weltveränderung (z. B. Dorf nach Goblin-Quest)
 - [ ] Fortschritt durch Fähigkeiten: mindestens ein Gebiet, das erst mit einer Fähigkeit/Ausrüstung erreichbar ist (z. B. Kletterhaken → Gebirge)
+
+**Stand:**
+
+- Umgesetzt: Insel auf 240 × 240 m mit Küste und Meer (unbegehbar), drei Regionen, Vegetation als InstancedMesh, Tag-Nacht-Wechsel mit Uhr, Weltkarte mit Nebel des Unentdeckten, Hafenstadt als zweite Siedlung mit Dialogen.
+- Offen in Phase 3: Chunk-Streaming, Gras und Büsche, NPC-Routinen, Regionsmusik, Schmied in der Hafenstadt, die drei Dungeons, versteckte Schätze, Nebenquests, erste Weltveränderung, Fähigkeiten-Gebiete, Performance-Messung.
 
 ### Fertig, wenn
 
