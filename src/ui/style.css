@@ -168,6 +168,15 @@ body {
   align-items: flex-end;
   padding-bottom: 6vh;
 }
+#panels canvas.map-canvas {
+  display: block;
+  width: min(480px, 70vh, 80vw);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto 10px;
+  border-radius: 6px;
+  border: 1px solid #5a6b7f;
+}
 #panels .box {
   background: rgba(29, 39, 51, 0.96);
   border: 1px solid #5a6b7f;

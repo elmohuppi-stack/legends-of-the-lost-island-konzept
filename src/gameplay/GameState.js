@@ -3,6 +3,8 @@ import { Skills } from './Skills.js';
 import { WorldState } from './WorldState.js';
 import { QuestLog } from './Quests.js';
 import { evaluate, applyEffects } from './Conditions.js';
+import { Exploration } from './Exploration.js';
+import { HALF_SIZE } from '../world/Terrain.js';
 
 export const SAVE_VERSION = 1;
 
@@ -24,6 +26,8 @@ export class GameState {
     this.inventory = new Inventory(items);
     this.skills = new Skills();
     this.world = new WorldState();
+    /** Entdeckte Zellen der Insel (Weltkarte). */
+    this.exploration = new Exploration({ half: HALF_SIZE, cell: 4 });
     this.quests = new QuestLog(quests, onQuestEvent);
     /** @type {Record<string, number>} */
     this.kills = {};
@@ -79,6 +83,7 @@ export class GameState {
       skills: this.skills.toJSON(),
       world: this.world.toJSON(),
       quests: this.quests.toJSON(),
+      exploration: this.exploration.toJSON(),
       kills: { ...this.kills },
       appearance: { ...this.appearance },
     };
@@ -94,6 +99,7 @@ export class GameState {
     this.skills.restore(d.skills);
     this.world.restore(d.world);
     this.quests.restore(d.quests);
+    this.exploration.restore(d.exploration);
     this.kills = { ...(d.kills ?? {}) };
     this.appearance = { ...DEFAULT_APPEARANCE, ...(d.appearance ?? {}) };
     this.quests.ctx = this.ctx();

@@ -4,7 +4,8 @@ import { Physics } from './engine/Physics.js';
 import { ThirdPersonCamera, MOUSE_SENSITIVITY } from './engine/ThirdPersonCamera.js';
 import { createEnvironment, applyLighting } from './world/Environment.js';
 import { DayCycle, lightingAt } from './world/DayCycle.js';
-import { regionAt } from './world/Terrain.js';
+import { regionAt, REGIONS, VILLAGE_CENTER, HARBOR_CENTER } from './world/Terrain.js';
+import { drawWorldMap } from './ui/WorldMap.js';
 import { Level } from './world/Level.js';
 import { Player, ARROW_SPEED } from './characters/Player.js';
 import { CombatSystem } from './combat/CombatSystem.js';
@@ -352,6 +353,25 @@ async function boot() {
     showInventory();
   };
 
+  const showMap = () => {
+    ui.map();
+    const places = [
+      { x: VILLAGE_CENTER.x, z: VILLAGE_CENTER.z, label: 'Dorf' },
+      { x: HARBOR_CENTER.x, z: HARBOR_CENTER.z, label: 'Hafenstadt' },
+      { x: worldData.camp.x, z: worldData.camp.z, label: 'Goblin-Lager' },
+      ...REGIONS.filter((r) => r.id !== 'hafenstadt').map((r) => ({
+        x: r.x,
+        z: r.z,
+        label: r.name,
+      })),
+    ];
+    drawWorldMap(document.getElementById('map-canvas'), {
+      exploration: state.exploration,
+      player: { x: player.x, z: player.z },
+      places,
+    });
+  };
+
   const showQuests = () => {
     const entries = [...state.quests.state.keys()].map((id) => ({
       title: questData[id].title,
@@ -492,6 +512,10 @@ async function boot() {
       if (ui.current === 'quests') closeUi();
       else if (!ui.modal) showQuests();
     }
+    if (input.wasPressed('KeyM')) {
+      if (ui.current === 'map') closeUi();
+      else if (!ui.modal) showMap();
+    }
     if (ui.current === 'dialog') {
       for (let d = 1; d <= 9; d++) {
         if (!input.wasPressed(`Digit${d}`)) continue;
@@ -624,6 +648,8 @@ async function boot() {
       if (!ui.modal) dayCycle.advance(dt);
       applyLighting(env, scene, lightingAt(dayCycle.hour));
       hud.setClock(dayCycle.clockText());
+      // Die Umgebung der Figur wird aufgedeckt (Nebel des Unentdeckten).
+      if (!dead) state.exploration.reveal(player.x, player.z);
       // Beim Betreten einer Region kurz ihren Namen zeigen.
       const region = regionAt(player.x, player.z);
       if (region?.id !== currentRegion?.id) {

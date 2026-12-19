@@ -116,6 +116,14 @@ export class Ui {
   }
 
   /** @param {{ title: string, text: string, done: boolean }[]} entries */
+  /** Weltkarte. Das Canvas wird danach von der Spiellogik gezeichnet (drawWorldMap). */
+  map() {
+    this.show(
+      'map',
+      `<section class="box map"><h2>Karte</h2><canvas id="map-canvas" class="map-canvas" width="480" height="480"></canvas><p class="muted">Unentdecktes bleibt im Nebel. Oben ist Norden.</p><div class="row"><button data-act="close">Schließen</button></div></section>`,
+    );
+  }
+
   quests(entries) {
     const rows = entries.length
       ? entries
