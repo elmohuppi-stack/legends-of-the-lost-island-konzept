@@ -110,13 +110,17 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 
 **Stand:** Annehmen, Belohnung, Ausrüstung anlegen, speichern und nach Neuladen fortsetzen sind im Browser geprüft. Die Quest "Die Goblin-Bedrohung" ist über beide Wege (Kampf im Lager oder Landbrief) durch Tests abgedeckt, aber im Spiel nicht vollständig durchgespielt.
 
+Zusätzlich per Konsole geprüft (Dev-Server, Zustand direkt über `window.__state`): Der Landbrief-Weg wechselt von `start` auf `deed`, das Flag `goblin_camp_cleared` wird gesetzt. Das ersetzt keinen Spieldurchlauf, weil Kampf, Schleichen und Gefühl nur von Hand beurteilt werden können.
+
 ### Umsetzungsnotizen
 
 - Die Gegner laufen über eine Konfiguration aus `src/data/enemies.json`. Die Zustandslogik ist eine reine Funktion (`src/combat/EnemyAI.js`), damit sie testbar bleibt.
 - Die Quest-Regeln stehen als Daten (`quests.json`, `dialogs.json`) und werden über eine kleine Bedingungs- und Effekt-Sprache ausgewertet (`src/gameplay/Conditions.js`).
 - Der Dorfbewohner zeigt einen gelben Marker für eine neue Aufgabe und einen grünen für eine abgeschlossene, die bei ihm abzugeben ist. Welche Stände als "abzugeben" gelten, steht fest im Code (`STAGES_READY` in `src/main.js`).
 - Speichern: Der Spielzustand (`GameState.toJSON`) und die Position der Figur liegen in IndexedDB. Laden startet die Seite neu, damit alle Systeme sauber aus dem Stand starten.
-- Offen für Phase 2: Kopfform und Frisur im Editor, Schwere Rüstung als Fertigkeit, Grafikqualität, eine volle Spielrunde durch beide Quest-Wege, Schild- und Troll-Kampf im Spiel.
+- Offen für Phase 2 (blockiert den Abschluss der Phase): eine volle Spielrunde durch beide Quest-Wege und Schild- sowie Troll-Kampf im Spiel. Beides braucht einen Spieldurchlauf von Hand.
+- Verschoben, damit Phase 2 abschließbar wird (Vorschlag, bitte bestätigen): Kopfform und Frisur im Editor, schwere Rüstung als Fertigkeit, Grafikqualität in den Einstellungen. Sie gehören nicht zum „Fertig, wenn“ der Phase und landen bei Phase 3 oder 5.
+- Git-Tag `v0.2-rpg-grundgeruest` erst setzen, wenn der Spieldurchlauf gemacht ist.
 
 ---
 
