@@ -41,7 +41,7 @@ Ein 3D-Fantasy-Abenteuer für den Browser: freie Erkundung, Dungeons, Kämpfe, M
 | Modelle   | GLTF/GLB aus Blender                      |
 | UI        | HTML/CSS-Overlay                          |
 | Speichern | IndexedDB                                 |
-| Audio     | Web Audio API                             |
+| Audio     | Web Audio API, Dialoge mit Gemini-TTS     |
 | Tests     | Vitest                                    |
 
 ## Entwicklung
@@ -63,6 +63,16 @@ npm run build
 ```bash
 npm test
 ```
+
+### Dialoge vertonen
+
+Die Zeilen der Dorfbewohner liegen als MP3 unter `public/audio/dialog/` und gehören ins Repository. Stimme und Stil je NPC stehen in `src/data/voices.json`. Nach Änderungen an `dialogs.json` oder `voices.json` (ein neuer NPC braucht dort einen Eintrag):
+
+```bash
+npm run vertonen
+```
+
+Das Skript erzeugt nur fehlende oder geänderte Zeilen und entfernt veraltete. Es ruft Gemini-TTS über Vertex AI auf und kostet Geld; `npm run vertonen -- --dry-run` zeigt vorher den Umfang. Nötig sind `ffmpeg` und eine Anmeldung mit `gcloud auth application-default login`, das Google-Projekt lässt sich mit `GCP_PROJECT` ändern.
 
 ### Steuerung
 

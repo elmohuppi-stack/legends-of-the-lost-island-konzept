@@ -19,6 +19,7 @@ import { TargetMarker } from './combat/TargetMarker.js';
 import { EnemyBars } from './ui/EnemyBars.js';
 import { Effects } from './effects/Effects.js';
 import { Sound } from './audio/Sound.js';
+import { speechKey } from './audio/dialogAudio.js';
 import { Hud } from './ui/Hud.js';
 import { Debug } from './ui/Debug.js';
 import { Ui } from './ui/Ui.js';
@@ -37,6 +38,7 @@ import enemyData from './data/enemies.json';
 import lootData from './data/loot.json';
 import questData from './data/quests.json';
 import dialogData from './data/dialogs.json';
+import voiceData from './data/voices.json';
 import shopData from './data/shops.json';
 import worldData from './data/world.json';
 import dungeonData from './data/dungeons.json';
@@ -365,12 +367,15 @@ async function boot() {
   const closeUi = () => {
     activeDialog = null;
     shopName = null;
+    sound.stopSpeech();
     ui.close();
   };
 
   const showDialog = () => {
     const cur = activeDialog.runner.current();
     ui.dialog({ speaker: activeDialog.npc.name, text: cur.text, choices: cur.choices });
+    const file = speechKey(voiceData, activeDialog.npc.id, cur.text);
+    sound.speak(`${import.meta.env.BASE_URL}audio/dialog/${file}.mp3`);
   };
 
   const openDialog = (npc) => {
@@ -415,6 +420,7 @@ async function boot() {
 
   const openShop = (name) => {
     shopName = name;
+    sound.stopSpeech();
     showShop();
   };
 

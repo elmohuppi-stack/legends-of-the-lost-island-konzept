@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "vertonen": "node scripts/vertonen.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

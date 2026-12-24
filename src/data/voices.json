@@ -1,0 +1,37 @@
+{
+  "model": "gemini-3.1-flash-tts-preview",
+  "voices": {
+    "elder": {
+      "voice": "Charon",
+      "style": "Read aloud in the voice of an old, weary but dignified village elder."
+    },
+    "smith": {
+      "voice": "Gacrux",
+      "style": "Read aloud in the voice of a sturdy, direct, hard-working blacksmith woman."
+    },
+    "merchant": {
+      "voice": "Puck",
+      "style": "Read aloud in a cheerful, chatty travelling-merchant tone."
+    },
+    "mira": {
+      "voice": "Leda",
+      "style": "Read aloud in the voice of a warm, friendly young farmer woman."
+    },
+    "guard": {
+      "voice": "Orus",
+      "style": "Read aloud in a firm, watchful, matter-of-fact guard tone."
+    },
+    "harbor": {
+      "voice": "Algenib",
+      "style": "Read aloud in the gravelly, slow voice of an old harbor master."
+    },
+    "tavern": {
+      "voice": "Aoede",
+      "style": "Read aloud in a hearty, welcoming innkeeper tone."
+    },
+    "harbor_guard": {
+      "voice": "Iapetus",
+      "style": "Read aloud in a relaxed, clear, laconic guard tone."
+    }
+  }
+}
