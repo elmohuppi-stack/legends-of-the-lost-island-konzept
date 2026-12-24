@@ -64,7 +64,7 @@ export class Ui {
     ).join('');
     this.show(
       tab,
-      `<section class="box window"><nav class="tabs" role="tablist">${tabs}</nav><div class="tab-body" role="tabpanel">${body}</div><div class="row footer"><button data-act="close">Weiterspielen</button><a class="button-link" href="https://games.elmarhepp.de/">Spieleübersicht</a></div></section>`,
+      `<section class="box window"><h1 class="game-title">Ritter Wackelhelm</h1><nav class="tabs" role="tablist">${tabs}</nav><div class="tab-body" role="tabpanel">${body}</div><div class="row footer"><button data-act="close">Weiterspielen</button><a class="button-link" href="https://games.elmarhepp.de/">Spieleübersicht</a></div></section>`,
     );
     this.root.querySelector('.tab-body').scrollTop = scroll ?? 0;
   }
@@ -159,27 +159,6 @@ export class Ui {
     this.showTab('quests', `<ul>${rows}</ul>`);
   }
 
-  /**
-   * Startfrage: letzten Spielstand laden (Standard) oder neu beginnen.
-   * @param {{ label: string, savedAt: number }} latest
-   * @returns {Promise<'continue' | 'new'>}
-   */
-  askStart({ label, savedAt }) {
-    const when = new Date(savedAt).toLocaleString('de-DE');
-    return new Promise((resolve) => {
-      this.onAction = (action) => {
-        if (action !== 'continue' && action !== 'new') return;
-        this.close();
-        resolve(action);
-      };
-      this.show(
-        'start',
-        `<section class="box start"><h2>Willkommen zurück</h2><p>Letzter Spielstand: ${esc(label)}<br><span class="muted">${esc(when)}</span></p><div class="row footer"><button data-act="continue">Letzten Spielstand laden</button><button data-act="new">Neu beginnen</button></div></section>`,
-      );
-      this.root.querySelector('[data-act="continue"]').focus();
-    });
-  }
-
   /** Spielstände. @param {{ id: string, savedAt: number | null }[]} slots */
   pause(slots) {
     const fmt = (t) => (t ? new Date(t).toLocaleString('de-DE') : 'leer');
@@ -192,7 +171,10 @@ export class Ui {
         return `<li><span>${label}<br><span class="muted">${fmt(s.savedAt)}</span></span>${save}${load}</li>`;
       })
       .join('');
-    this.showTab('pause', `<ul>${slotRows}</ul>`);
+    this.showTab(
+      'pause',
+      `<ul>${slotRows}</ul><div class="row footer"><button data-act="new">Neu beginnen</button></div>`,
+    );
   }
 
   /** @param {{ key: string, label: string, color: string }[]} look */
