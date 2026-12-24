@@ -64,7 +64,7 @@ export class Ui {
     ).join('');
     this.show(
       tab,
-      `<section class="box window"><nav class="tabs" role="tablist">${tabs}</nav><div class="tab-body" role="tabpanel">${body}</div><div class="row footer"><button data-act="close">Weiterspielen</button></div></section>`,
+      `<section class="box window"><nav class="tabs" role="tablist">${tabs}</nav><div class="tab-body" role="tabpanel">${body}</div><div class="row footer"><button data-act="close">Weiterspielen</button><a class="button-link" href="https://games.elmarhepp.de/">Spieleübersicht</a></div></section>`,
     );
     this.root.querySelector('.tab-body').scrollTop = scroll ?? 0;
   }
