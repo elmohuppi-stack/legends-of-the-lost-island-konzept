@@ -6,6 +6,9 @@ import { pushOutOfCircles } from '../combat/Geometry.js';
 import { HALF_SIZE } from '../world/Terrain.js';
 
 export const PLAYER_RADIUS = 0.35;
+/** Angriff und Block liegen auf der Maus und zusätzlich auf der Tastatur. */
+export const ATTACK_CODES = ['Mouse0', 'KeyF'];
+export const BLOCK_CODES = ['Mouse2', 'KeyQ'];
 const WALK_SPEED = 4.2;
 const SNEAK_SPEED = 2.1;
 const SPRINT_SPEED = 7;
@@ -166,7 +169,7 @@ export class Player {
     if (this.comboTimer === 0) this.combo = 0;
 
     const input = this.input;
-    const holding = input.isDown('Mouse0');
+    const holding = ATTACK_CODES.some((code) => input.isDown(code));
     const pressedSpace = input.wasPressed('Space');
     const sprintHeld = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
     this.sneaking = input.isDown('KeyC') && this.onGround;
@@ -203,7 +206,8 @@ export class Player {
     if (this.loadout.ranged) {
       this.#updateBow(dt, holding);
     } else {
-      if (input.wasPressed('Mouse0') && this.holdTime === 0) this.holdTime = 1e-6;
+      const pressed = ATTACK_CODES.some((code) => input.wasPressed(code));
+      if (pressed && this.holdTime === 0) this.holdTime = 1e-6;
       if (holding && this.holdTime > 0) this.holdTime += dt;
       const released = this.holdTime > 0 && !holding;
       if (released) {
@@ -230,9 +234,9 @@ export class Player {
       }
     }
 
-    // Blocken mit Schild oder Händen, solange Rechtsklick gehalten wird.
+    // Blocken mit Schild, solange eine Blocktaste gehalten wird.
     const wantBlock =
-      input.isDown('Mouse2') &&
+      BLOCK_CODES.some((code) => input.isDown(code)) &&
       this.loadout.hasShield &&
       !this.isBusy &&
       this.onGround &&

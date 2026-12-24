@@ -66,24 +66,24 @@ npm test
 
 ### Steuerung
 
-| Aktion                         | Taste                                |
-| ------------------------------ | ------------------------------------ |
-| Bewegen                        | W A S D                              |
-| Kamera                         | Maus (nach Klick ins Spiel)          |
-| Sprinten                       | Umschalt                             |
-| Schleichen                     | C halten                             |
-| Springen                       | Leertaste                            |
-| Ausweichen                     | Leertaste, wenn ein Gegner nah ist   |
-| Nahkampf / Bogen wählen        | 1 / 2                                |
-| Leichter / schwerer Angriff    | Linke Maustaste (tippen / halten)    |
-| Bogen spannen und schießen     | Linke Maustaste (halten / loslassen) |
-| Blocken (mit Schild)           | Rechte Maustaste halten              |
-| Interagieren                   | E                                    |
-| Antworten im Gespräch          | 1 – 9                                |
-| Inventar / Aufgaben / Karte    | I / J / M                            |
-| Menü öffnen, Fenster schließen | Esc                                  |
-| Tastenhilfe ein / aus          | H                                    |
-| Debug-Panel                    | F1                                   |
+| Aktion                         | Taste                                       |
+| ------------------------------ | ------------------------------------------- |
+| Bewegen                        | W A S D                                     |
+| Kamera                         | Maus (nach Klick ins Spiel)                 |
+| Sprinten                       | Umschalt                                    |
+| Schleichen                     | C halten                                    |
+| Springen                       | Leertaste                                   |
+| Ausweichen                     | Leertaste, wenn ein Gegner nah ist          |
+| Nahkampf / Bogen wählen        | 1 / 2                                       |
+| Leichter / schwerer Angriff    | F oder linke Maustaste (tippen / halten)    |
+| Bogen spannen und schießen     | F oder linke Maustaste (halten / loslassen) |
+| Blocken (mit Schild)           | Q oder rechte Maustaste halten              |
+| Interagieren                   | E                                           |
+| Antworten im Gespräch          | 1 – 9                                       |
+| Inventar / Aufgaben / Karte    | I / J / M                                   |
+| Menü öffnen, Fenster schließen | Esc                                         |
+| Tastenhilfe ein / aus          | H                                           |
+| Debug-Panel                    | F1                                          |
 
 Inventar, Aufgaben, Karte, Spielstände, Aussehen, Einstellungen und die Tastenübersicht sind Reiter eines gemeinsamen Fensters. Die Welt steht still, solange es offen ist; die Einblendung mit H hält das Spiel nicht an.
 
