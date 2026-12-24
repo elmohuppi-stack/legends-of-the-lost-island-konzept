@@ -69,6 +69,8 @@ export class Level {
     const harbor = buildVillage(this.root, HARBOR_CENTER, heightAt);
     this.colliders.push(...harbor.colliders);
 
+    this.villages = [village, harbor];
+
     // Wiese und Tierwelt: nur Optik, ohne Kollision.
     this.grass = new Grass([...village.colliders, ...harbor.colliders]);
     this.wildlife = new Wildlife([...village.chimneys, ...harbor.chimneys]);
@@ -188,6 +190,7 @@ export class Level {
   updateNature(dt, ctx) {
     this.grass.update(ctx.focus);
     this.wildlife.update(dt, ctx);
+    for (const village of this.villages) village.setNight(ctx.night);
   }
 
   /** Nach dem Tod des Spielers: lebende Gegner kehren zurück, besiegte bleiben besiegt. */

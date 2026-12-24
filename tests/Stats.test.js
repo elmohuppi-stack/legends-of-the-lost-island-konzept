@@ -50,6 +50,33 @@ describe('Stats', () => {
     expect(s.hp).toBe(100);
   });
 
+  it('heilt nach einer Pause ohne Treffer von selbst bis zum Maximum', () => {
+    const s = make();
+    s.damage(60);
+    s.update(5);
+    expect(s.hp).toBe(40);
+    s.update(2);
+    expect(s.hp).toBeCloseTo(44, 5);
+    s.update(100);
+    expect(s.hp).toBe(100);
+  });
+
+  it('beginnt die Heilpause mit jedem Treffer neu', () => {
+    const s = make();
+    s.damage(10);
+    s.update(5);
+    s.damage(10);
+    s.update(5);
+    expect(s.hp).toBe(80);
+  });
+
+  it('heilt Tote nicht', () => {
+    const s = make();
+    s.damage(100);
+    s.update(100);
+    expect(s.isDead).toBe(true);
+  });
+
   it('reset stellt alles her', () => {
     const s = make();
     s.damage(100);

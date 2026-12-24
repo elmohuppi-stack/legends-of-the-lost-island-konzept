@@ -7,8 +7,10 @@ export class Stats {
    * @param {number} opts.maxHp
    * @param {number} opts.maxStamina
    * @param {number} [opts.staminaRegen=18] Ausdauer pro Sekunde im Ruhezustand
+   * @param {number} [opts.hpRegenShare=0.04] Selbstheilung pro Sekunde als Anteil von maxHp
+   * @param {number} [opts.hpRegenPause=6] Sekunden ohne Schaden, bevor die Heilung einsetzt
    */
-  constructor({ maxHp, maxStamina, staminaRegen = 18 }) {
+  constructor({ maxHp, maxStamina, staminaRegen = 18, hpRegenShare = 0.04, hpRegenPause = 6 }) {
     this.maxHp = maxHp;
     this.maxStamina = maxStamina;
     this.staminaRegen = staminaRegen;
@@ -16,6 +18,10 @@ export class Stats {
     this.stamina = maxStamina;
     /** Sekunden bis zur nächsten Regeneration, damit Ausdauer nach Verbrauch kurz pausiert. */
     this.regenDelay = 0;
+    this.hpRegenShare = hpRegenShare;
+    this.hpRegenPause = hpRegenPause;
+    /** Sekunden bis zur Selbstheilung; jeder Treffer startet die Pause neu. */
+    this.hpDelay = 0;
   }
 
   get isDead() {
@@ -46,6 +52,9 @@ export class Stats {
 
   /** @param {number} dt */
   update(dt) {
+    const hurtPause = Math.min(this.hpDelay, dt);
+    this.hpDelay -= hurtPause;
+    if (!this.isDead) this.heal(this.maxHp * this.hpRegenShare * (dt - hurtPause));
     // Die Pause zuerst abbauen, der Rest der Zeit regeneriert schon.
     const pause = Math.min(this.regenDelay, dt);
     this.regenDelay -= pause;
@@ -62,6 +71,7 @@ export class Stats {
   damage(amount) {
     const before = this.hp;
     this.hp = Math.max(0, this.hp - amount);
+    if (amount > 0) this.hpDelay = this.hpRegenPause;
     return before - this.hp;
   }
 
@@ -73,5 +83,6 @@ export class Stats {
     this.hp = this.maxHp;
     this.stamina = this.maxStamina;
     this.regenDelay = 0;
+    this.hpDelay = 0;
   }
 }
