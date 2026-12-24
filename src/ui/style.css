@@ -341,6 +341,20 @@ body {
   margin: 3px 4px 3px 0;
   cursor: pointer;
 }
+#panels .button-link {
+  display: inline-block;
+  font: inherit;
+  color: #f3efe4;
+  text-decoration: none;
+  background: #2c3c50;
+  border: 1px solid #5a6b7f;
+  border-radius: 6px;
+  padding: 6px 12px;
+  margin: 3px 4px 3px 0;
+}
+#panels .button-link:hover {
+  background: #3a5069;
+}
 #panels button:hover:not(:disabled) {
   background: #3a5069;
 }
