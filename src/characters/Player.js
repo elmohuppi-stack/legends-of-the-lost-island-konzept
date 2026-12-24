@@ -31,6 +31,8 @@ const PARRY_COOLDOWN = 0.6;
 const JUMP_VELOCITY = 6.4;
 const GRAVITY = 22;
 const SPRINT_DRAIN = 14;
+/** Außer Puste: erst mit so viel Ausdauer wird wieder gesprintet. */
+const SPRINT_RESUME = 25;
 const BLOCK_DRAIN = 6;
 const BLOCK_HIT_COST = 12;
 const ROLL_COST = 20;
@@ -110,6 +112,8 @@ export class Player {
     this.swingId = 0;
     this.hurtCooldown = 0;
     this.lastDamage = 0;
+    /** Nach leerer Ausdauer: kein Sprint, bis sie sich erholt hat. */
+    this.winded = false;
 
     /** Werte aus dem Inventar und den Fertigkeiten. */
     this.loadout = {
@@ -329,7 +333,11 @@ export class Player {
     } else if (this.state === 'hurt') {
       speed = 0;
     } else if (this.moving) {
-      const sprint = sprintHeld && this.stats.stamina > 0 && this.onGround && !this.sneaking;
+      // Ohne diese Schwelle löst jeder nachgewachsene Krümel Ausdauer einen Sprint von
+      // einem Schritt aus, und die Laufanimation zuckt.
+      if (this.stats.stamina <= 0) this.winded = true;
+      else if (this.stats.stamina >= SPRINT_RESUME) this.winded = false;
+      const sprint = sprintHeld && !this.winded && this.onGround && !this.sneaking;
       speed = this.sneaking ? SNEAK_SPEED : sprint ? SPRINT_SPEED : WALK_SPEED;
       if (sprint) this.stats.drainStamina(SPRINT_DRAIN, dt);
     }

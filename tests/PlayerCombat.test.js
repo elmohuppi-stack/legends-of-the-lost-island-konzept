@@ -128,4 +128,18 @@ describe('Kampf der Spielfigur', () => {
     expect(player.stowed).toBe(false);
     expect(player.state).toBe('attack');
   });
+
+  it('wechselt außer Puste nicht für einzelne Schritte zurück in den Sprint', () => {
+    const { player, step, press } = setup();
+    const poses = [];
+    player.figure.setPose = (pose) => {
+      if (poses.at(-1)?.pose !== pose) poses.push({ pose, steps: 0 });
+      poses.at(-1).steps += 1;
+    };
+    press('KeyW');
+    press('ShiftLeft');
+    step(14);
+    expect(poses.length).toBeGreaterThan(2);
+    expect(Math.min(...poses.slice(0, -1).map((p) => p.steps))).toBeGreaterThan(30);
+  });
 });
