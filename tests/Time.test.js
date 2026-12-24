@@ -19,6 +19,14 @@ describe('FixedTimestep', () => {
     expect(steps).toBe(Math.floor(MAX_FRAME_TIME / FIXED_STEP));
   });
 
+  it('macht bei schwankenden Bildzeiten um 60 Hz keine Leer- und Doppelschritte', () => {
+    const t = new FixedTimestep(FIXED_STEP);
+    const steps = Array.from({ length: 600 }, (_, i) =>
+      t.consume(1 / 60 + (i % 3 === 0 ? 0.0004 : -0.0002)),
+    );
+    expect(new Set(steps)).toEqual(new Set([1]));
+  });
+
   it('ignoriert negative Zeit', () => {
     const t = new FixedTimestep(FIXED_STEP);
     expect(t.consume(-1)).toBe(0);
