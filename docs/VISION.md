@@ -1,6 +1,6 @@
-# Vision – Skyrim Runenweg
+# Vision – Ritter Wackelhelm
 
-> Arbeitstitel. Ein 3D-Fantasy-Abenteuer im Browser, mit Spielzeugfiguren-Look, freier Erkundung und einer Welt, die auf den Spieler reagiert.
+> Ein 3D-Fantasy-Abenteuer im Browser, mit Spielzeugfiguren-Look, freier Erkundung und einer Welt, die auf den Spieler reagiert.
 
 ---
 
