@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { ToyFigure } from '../characters/ToyFigure.js';
+import { Figure } from '../characters/Figure.js';
+import { createProp } from '../characters/CharacterModels.js';
+import { gaitFor } from '../characters/ClipTiming.js';
 import { pushOutOfCircles } from './Geometry.js';
 import { decideNext } from './EnemyAI.js';
 
@@ -8,6 +10,10 @@ const RETURN_SPEED = 2.2;
 const ATTACK_COOLDOWN = 1.6;
 const CORPSE_TIME = 5;
 const SKELETON_BLOCK_CHANCE = 0.5;
+/** So lange bleibt nach einem abgewehrten Schlag der Schild oben. */
+const BLOCK_POSE_TIME = 0.4;
+/** Weiter entfernte Gegner werden nicht animiert. */
+const ANIMATION_RANGE = 60;
 
 /**
  * Ein Gegner nach Konfiguration aus data/enemies.json: Goblin, Skelett oder Troll.
@@ -49,9 +55,14 @@ export class Enemy {
     this.isWater = isWater;
     this.maxHp = config.hp;
 
-    this.figure = new ToyFigure(config.colors, { scale: config.scale, ears: config.ears });
-    this.weapon = this.#createWeapon(config.weapon);
-    this.figure.attachRightHand(this.weapon);
+    this.figure = new Figure({
+      ...config.figure,
+      colors: config.colors,
+      scale: config.scale,
+      ears: config.ears,
+    });
+    this.figure.attachRightHand(createProp(config.weapon));
+    if (config.shield) this.figure.handL.add(createProp(config.shield));
 
     this.telegraphRing = this.#createRing();
     this.group = new THREE.Group();
@@ -93,13 +104,14 @@ export class Enemy {
     this.cooldown = 0;
     this.staggerTimer = 0;
     this.corpseTimer = 0;
+    this.blockTimer = 0;
+    this.animSpeed = 0;
     this.aware = false;
     this.x = this.home.x;
     this.z = this.home.z;
     this.y = this.groundAt(this.x, this.z);
     this.yaw = 0;
     this.group.visible = true;
-    this.figure.root.rotation.x = 0;
     this.#place();
   }
 
@@ -132,6 +144,7 @@ export class Enemy {
       const frontal =
         (Math.sin(this.yaw) * toAttacker.x + Math.cos(this.yaw) * toAttacker.z) / len > 0.2;
       if (frontal && Math.random() < SKELETON_BLOCK_CHANCE) {
+        this.blockTimer = BLOCK_POSE_TIME;
         return { damage: 0, blocked: true, killed: false };
       }
     }
@@ -187,6 +200,7 @@ export class Enemy {
     this.stateTime += dt;
     this.cooldown = Math.max(0, this.cooldown - dt);
     this.staggerTimer = Math.max(0, this.staggerTimer - dt);
+    this.blockTimer = Math.max(0, this.blockTimer - dt);
     if (ctx.perceives && !ctx.playerDead) this.aware = true;
 
     const c = this.config;
@@ -275,7 +289,9 @@ export class Enemy {
     }
     this.y = this.groundAt(this.x, this.z);
 
-    this.#animate(dt, speed);
+    if (dist < ANIMATION_RANGE) {
+      this.#animate(dt, Math.hypot(this.x - prevX, this.z - prevZ) / dt);
+    }
     this.#updateTelegraph();
     this.#place();
   }
@@ -311,24 +327,26 @@ export class Enemy {
     this.#place();
   }
 
+  /**
+   * Pose aus Zustand und tatsächlicher Bewegung wählen.
+   * @param {number} dt
+   * @param {number} speed Zurückgelegter Weg pro Sekunde
+   */
   #animate(dt, speed) {
     const f = this.figure;
-    switch (this.state) {
-      case 'chase':
-      case 'return':
-      case 'flee':
-        f.setPose('run');
-        break;
-      case 'attack':
-        f.setPose('attack', { duration: this.config.attackDuration * 0.6 });
-        break;
-      case 'hurt':
-        f.setPose('hurt');
-        break;
-      default:
-        f.setPose('idle');
-    }
-    f.update(dt, speed > 0 ? speed / this.config.speed : 1);
+    const c = this.config;
+    // Geglättet, damit die Gangart an der Grenze nicht flackert.
+    this.animSpeed += (speed - this.animSpeed) * (1 - Math.exp(-12 * dt));
+    if (this.state === 'attack') {
+      f.setPose(c.attackPose ?? 'attack', {
+        duration: c.attackDuration,
+        hit: (c.hitStart + c.hitEnd) / 2,
+        variant: this.attackId,
+      });
+    } else if (this.state === 'hurt') f.setPose('hurt');
+    else if (this.blockTimer > 0) f.setPose('block');
+    else f.setPose(gaitFor(this.animSpeed, c.scale));
+    f.update(dt, this.animSpeed);
   }
 
   /** Vorwarnung: roter Ring am Boden während des Ausholens (nur Troll und Co.). */
@@ -362,38 +380,5 @@ export class Enemy {
     ring.visible = false;
     ring.rotation.x = -Math.PI / 2;
     return ring;
-  }
-
-  /** Waffe je Art: Knüppel, Schwert oder Hammer. */
-  #createWeapon(kind) {
-    const group = new THREE.Group();
-    const wood = new THREE.MeshStandardMaterial({ color: '#6a4726', roughness: 0.9 });
-    if (kind === 'sword') {
-      const blade = new THREE.Mesh(
-        new THREE.BoxGeometry(0.06, 0.6, 0.02),
-        new THREE.MeshStandardMaterial({ color: '#c8ccd4', metalness: 0.6, roughness: 0.35 }),
-      );
-      blade.position.y = 0.45;
-      group.add(blade);
-    } else if (kind === 'maul') {
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 6), wood);
-      handle.position.y = 0.35;
-      group.add(handle);
-      const head = new THREE.Mesh(
-        new THREE.BoxGeometry(0.3, 0.26, 0.26),
-        new THREE.MeshStandardMaterial({ color: '#5a5f66', roughness: 0.7 }),
-      );
-      head.position.y = 0.85;
-      group.add(head);
-    } else {
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.55, 6), wood);
-      handle.position.y = 0.25;
-      group.add(handle);
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), wood);
-      knob.position.y = 0.55;
-      group.add(knob);
-    }
-    group.rotation.x = -0.4;
-    return group;
   }
 }

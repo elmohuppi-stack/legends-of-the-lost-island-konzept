@@ -7,6 +7,7 @@ import { DayCycle, lightingAt } from './world/DayCycle.js';
 import { regionAt, REGIONS, VILLAGE_CENTER, HARBOR_CENTER } from './world/Terrain.js';
 import { drawWorldMap } from './ui/WorldMap.js';
 import { Level } from './world/Level.js';
+import { loadCharacterModels } from './characters/CharacterModels.js';
 import { Player, ARROW_SPEED } from './characters/Player.js';
 import { CombatSystem } from './combat/CombatSystem.js';
 import { Arrows } from './combat/Arrows.js';
@@ -78,7 +79,7 @@ async function boot() {
     }
   }
 
-  const physics = await Physics.create();
+  const [physics] = await Promise.all([Physics.create(), loadCharacterModels()]);
   const game = new Game(canvas);
   const { scene, camera, input, bus } = game;
   const env = createEnvironment(scene);
@@ -620,7 +621,7 @@ async function boot() {
             combat.hitEnemy(enemy, damage, { source: 'arrow', from: player.position }),
         });
       }
-      for (const npc of level.npcs) npc.update(dt);
+      for (const npc of level.npcs) npc.update(dt, player.position);
       for (const chest of level.chests) chest.update(dt);
     },
   });

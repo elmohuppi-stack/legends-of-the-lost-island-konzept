@@ -25,6 +25,9 @@ export function createEnvironment(scene) {
   sun.shadow.camera.bottom = -s;
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 150;
+  // Gegen Streifen auf runden Flächen, vor allem in Gesichtern.
+  sun.shadow.normalBias = 0.06;
+  sun.shadow.bias = -0.0005;
   scene.add(sun);
   scene.add(sun.target);
 

@@ -20,9 +20,14 @@
         "skin": "#e8b48a",
         "tunic": "#5c3d7a",
         "pants": "#2e2e3a",
-        "hair": "#c9c9c9"
+        "hair": "#c9c9c9",
+        "accent": "#b08d3c"
       },
-      "beard": true
+      "figure": {
+        "model": "Mage",
+        "head": "Barbarian",
+        "hide": ["Hat", "Cape"]
+      }
     },
     {
       "id": "smith",
@@ -35,8 +40,14 @@
         "skin": "#d9a27a",
         "tunic": "#7a2e1e",
         "pants": "#3a2d28",
-        "hair": "#2b1d14"
-      }
+        "hair": "#2b1d14",
+        "accent": "#4a3a30"
+      },
+      "figure": {
+        "model": "Rogue",
+        "hide": ["Cape"]
+      },
+      "pose": "work"
     },
     {
       "id": "merchant",
@@ -49,7 +60,12 @@
         "skin": "#f2c49b",
         "tunic": "#1e7a6a",
         "pants": "#5a4a2a",
-        "hair": "#7a4a22"
+        "hair": "#7a4a22",
+        "accent": "#c9902f"
+      },
+      "figure": {
+        "model": "Ranger",
+        "hide": ["Quiver"]
       }
     },
     {
@@ -63,7 +79,13 @@
         "skin": "#f0c8a0",
         "tunic": "#c4586b",
         "pants": "#4a3a3a",
-        "hair": "#e0b040"
+        "hair": "#e0b040",
+        "accent": "#f0e2c0"
+      },
+      "figure": {
+        "model": "Rogue",
+        "head": "Mage",
+        "hide": ["Cape"]
       }
     },
     {
@@ -77,7 +99,11 @@
         "skin": "#c98e62",
         "tunic": "#4f5d6e",
         "pants": "#303640",
-        "hair": "#1e1e1e"
+        "hair": "#1e1e1e",
+        "accent": "#2f5fa8"
+      },
+      "figure": {
+        "model": "Knight"
       }
     },
     {
@@ -91,9 +117,14 @@
         "skin": "#d9a27a",
         "tunic": "#2e5a6e",
         "pants": "#3a3a3a",
-        "hair": "#6b4f2a"
+        "hair": "#6b4f2a",
+        "accent": "#d8d0c0"
       },
-      "beard": true
+      "figure": {
+        "model": "Ranger",
+        "head": "Barbarian",
+        "hide": ["Quiver", "Cape"]
+      }
     },
     {
       "id": "tavern",
@@ -106,7 +137,13 @@
         "skin": "#e8b48a",
         "tunic": "#8a3b2e",
         "pants": "#2e2e3a",
-        "hair": "#b5651d"
+        "hair": "#b5651d",
+        "accent": "#e3d3ae"
+      },
+      "figure": {
+        "model": "Mage",
+        "head": "Rogue",
+        "hide": ["Hat", "Cape"]
       }
     },
     {
@@ -120,7 +157,11 @@
         "skin": "#c98e62",
         "tunic": "#4f5d6e",
         "pants": "#303640",
-        "hair": "#1e1e1e"
+        "hair": "#1e1e1e",
+        "accent": "#2e7a7a"
+      },
+      "figure": {
+        "model": "Knight"
       }
     }
   ],
