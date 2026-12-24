@@ -35,7 +35,7 @@ describe('Werte der Ausrüstung', () => {
 
   it('beschreibt die Werte kurz', () => {
     expect(statText(items.streitaxt)).toBe('Schaden 14 · langsam');
-    expect(statText(items.holzschild)).toBe('Block 35 %');
+    expect(statText(items.holzschild)).toBe('Block 45 %');
     expect(statText(items.pilz)).toBe('');
   });
 });
