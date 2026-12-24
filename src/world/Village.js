@@ -285,7 +285,7 @@ function addFence(b, base, m) {
  * @param {THREE.Object3D} scene
  * @param {{ x: number, z: number }} center
  * @param {(x: number, z: number) => number} groundAt
- * @returns {{ colliders: { x: number, z: number, r: number }[],
+ * @returns {{ colliders: import('../combat/Geometry.js').Collider[],
  *   chimneys: { x: number, y: number, z: number }[], setNight: (night: number) => void }}
  */
 export function buildVillage(scene, center, groundAt) {
@@ -304,7 +304,9 @@ export function buildVillage(scene, center, groundAt) {
     addHouse(b, base, m, { w, d, ...style });
     const top = new THREE.Vector3(w * 0.24, 4.95, -d * 0.2).applyMatrix4(base);
     chimneys.push({ x: top.x, y: top.y, z: top.z });
-    colliders.push({ x, z, r: Math.max(w, d) * 0.6 });
+    // Eckig wie das Haus. An den Traufen (hd) reicht der Rand bis unter die Dachkante,
+    // sonst hängt die Kamera im Dach; an den Giebeln steht der Händler im Weg.
+    colliders.push({ x, z, hw: w / 2 + 0.18, hd: d / 2 + 0.45, yaw });
   };
 
   house(-5, -6, 0, { ...red, wall: m.plaster, bloom: m.bloomRed });

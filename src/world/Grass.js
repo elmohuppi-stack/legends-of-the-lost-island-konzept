@@ -3,6 +3,7 @@ import { heightAt, groundColorAt, isPathAt, WATER_LEVEL } from './Terrain.js';
 import { fbm } from './noise.js';
 import { seededRandom } from './Props.js';
 import { addWind } from './Wind.js';
+import { insideCollider } from '../combat/Geometry.js';
 
 const CHUNK = 16;
 const SPACING = 0.62;
@@ -69,11 +70,12 @@ const FLOWER_COLORS = ['#fff7e6', '#ffd23f', '#b58cf0', '#ef6a5b', '#7fb4f5'].ma
  */
 export class Grass {
   /**
-   * @param {{ x: number, z: number, r: number }[]} blocked Stellen ohne Gras (Häuser, Brunnen)
+   * @param {import('../combat/Geometry.js').Collider[]} blocked Stellen ohne Gras (Häuser, Brunnen)
    */
   constructor(blocked = []) {
     this.group = new THREE.Group();
-    this.blocked = blocked.filter((c) => c.r > 0.5);
+    // Dünne Pfosten lassen das Gras stehen.
+    this.blocked = blocked.filter((c) => 'hw' in c || c.r > 0.5);
     /** @type {Map<string, THREE.Group>} */
     this.chunks = new Map();
     this.tuft = tuftGeometry();
@@ -129,7 +131,7 @@ export class Grass {
         const h = heightAt(x, z);
         // Kein Gras im Wasser, am Strand, auf dem Weg, im Fels und in Häusern.
         if (h < WATER_LEVEL + 1 || h > 9 || isPathAt(x, z, 0.3)) continue;
-        if (this.blocked.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.3)) continue;
+        if (this.blocked.some((c) => insideCollider(c, x, z, 0.15))) continue;
         const lush = fbm(x * 0.11 + 7, z * 0.11 + 13);
         if (lush < 0.34 && size < 0.6) continue;
         const color = groundColorAt(x, z, h, new THREE.Color());

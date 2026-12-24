@@ -89,7 +89,8 @@ export class ThirdPersonCamera {
     this.distance = THREE.MathUtils.lerp(this.distance, dist, 1 - Math.exp(-10 * dt));
     this.distance = Math.min(this.distance, reach);
 
-    const lift = walls.length ? (DISTANCE - this.distance) * WALL_LIFT : 0;
+    // Nur wenn eine Wand die Kamera heranholt, nicht schon bei Bäumen.
+    const lift = reach < DISTANCE ? (DISTANCE - this.distance) * WALL_LIFT : 0;
     this.desired.set(
       this.target.x + dirX * this.distance,
       this.target.y + dirY * this.distance + lift,
