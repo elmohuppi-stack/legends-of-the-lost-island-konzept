@@ -16,6 +16,8 @@ import { Sound } from './audio/Sound.js';
 import { Hud } from './ui/Hud.js';
 import { Debug } from './ui/Debug.js';
 import { Ui } from './ui/Ui.js';
+import { MENU_CODES, menuKey } from './ui/Menu.js';
+import { keyHelpHtml } from './ui/KeyHelp.js';
 import { loadSettings, saveSettings } from './ui/Settings.js';
 import { GameState } from './gameplay/GameState.js';
 import { DialogRunner } from './gameplay/Dialog.js';
@@ -96,6 +98,9 @@ async function boot() {
   const effects = new Effects(scene);
   const hud = new Hud();
   const ui = new Ui();
+  const keyHelp = document.getElementById('keyhelp');
+  keyHelp.insertAdjacentHTML('beforeend', keyHelpHtml());
+  let keyHelpOn = false;
   const tpCam = new ThirdPersonCamera(camera);
   tpCam.sensitivity = MOUSE_SENSITIVITY * settings.sensitivity;
   const debug = new Debug(bus, fpsElement);
@@ -382,16 +387,16 @@ async function boot() {
     ui.quests(entries);
   };
 
-  const showPause = () => {
-    ui.pause({
-      slots: slotInfo,
-      settings,
-      look: LOOK_KEYS.map((key) => ({
+  const showPause = () => ui.pause(slotInfo);
+
+  const showLook = () => {
+    ui.look(
+      LOOK_KEYS.map((key) => ({
         key,
         label: PALETTE_LABELS[key],
         color: PALETTES[key][state.appearance[key]],
       })),
-    });
+    );
   };
 
   const refreshSlots = async () => {
@@ -402,10 +407,20 @@ async function boot() {
     if (ui.current === 'pause') showPause();
   };
 
-  const openPause = () => {
-    activeDialog = null;
-    showPause();
-    refreshSlots();
+  const tabViews = {
+    pause: showPause,
+    inventory: showInventory,
+    quests: showQuests,
+    map: showMap,
+    look: showLook,
+    settings: () => ui.settings(settings),
+    keys: () => ui.keys(),
+  };
+
+  /** Das Menüfenster auf einem Tab öffnen oder dorthin wechseln. */
+  const openTab = (tab) => {
+    tabViews[tab]();
+    if (tab === 'pause') refreshSlots();
   };
 
   const saveTo = async (slot, quiet = false) => {
@@ -438,8 +453,10 @@ async function boot() {
       case 'use':
         useItem(data.id);
         break;
+      case 'tab':
+        openTab(data.tab);
+        break;
       case 'close':
-      case 'resume':
         closeUi();
         break;
       case 'save':
@@ -452,7 +469,7 @@ async function boot() {
       case 'look':
         state.appearance = cycleLook(state.appearance, data.key, Number(data.step));
         syncLoadout();
-        showPause();
+        showLook();
         break;
       case 'sens':
         settings.sensitivity = Number(data.value);
@@ -499,23 +516,12 @@ async function boot() {
 
   /** Tasten für Menüs und Waffenwahl, auch wenn ein Menü offen ist. */
   const controls = () => {
-    if (input.wasPressed('Escape')) {
-      if (ui.current === 'dialog') {
-        // Im Gespräch schließt Esc nichts; die Antworten beenden es.
-      } else if (ui.modal) closeUi();
-      else openPause();
-    }
-    if (input.wasPressed('KeyI')) {
-      if (ui.current === 'inventory') closeUi();
-      else if (!ui.modal) showInventory();
-    }
-    if (input.wasPressed('KeyJ')) {
-      if (ui.current === 'quests') closeUi();
-      else if (!ui.modal) showQuests();
-    }
-    if (input.wasPressed('KeyM')) {
-      if (ui.current === 'map') closeUi();
-      else if (!ui.modal) showMap();
+    for (const code of MENU_CODES) {
+      if (!input.wasPressed(code)) continue;
+      const cmd = menuKey(ui.current, code);
+      if (cmd?.type === 'open') openTab(cmd.tab);
+      else if (cmd?.type === 'close') closeUi();
+      else if (cmd?.type === 'help') keyHelpOn = !keyHelpOn;
     }
     if (ui.current === 'dialog') {
       for (let d = 1; d <= 9; d++) {
@@ -662,6 +668,8 @@ async function boot() {
       drainQuestEvents();
       const near = !ui.modal ? nearest() : null;
       hud.setPrompt(near ? promptFor(near) : null);
+      // Im Menü steht die Tastenhilfe im Tab, die Einblendung macht so lange Platz.
+      keyHelp.hidden = !keyHelpOn || ui.modal;
 
       if (dead) {
         respawnTimer -= dt;

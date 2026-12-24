@@ -1,3 +1,6 @@
+import { TABS } from './Menu.js';
+import { keyHelpHtml } from './KeyHelp.js';
+
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -5,7 +8,8 @@ const esc = (s) =>
   );
 
 /**
- * Menüs als Vollbild-Overlay: Dialog, Laden, Inventar, Quests, Pause.
+ * Menüs als Vollbild-Overlay: Dialog und Laden als eigene Kästen, alles andere
+ * als Tabs in einem gemeinsamen Fenster (siehe `Menu.js`).
  * Klicks und Eingaben gehen über `onAction(aktion, daten)` an die Spiellogik zurück.
  */
 export class Ui {
@@ -44,6 +48,25 @@ export class Ui {
     this.root.innerHTML = html;
     this.root.hidden = false;
     if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  /**
+   * Das gemeinsame Menüfenster mit Reitern.
+   * @param {string} tab Kennung aus `TABS`
+   * @param {string} body Inhalt unter den Reitern
+   */
+  showTab(tab, body) {
+    // Beim Neuzeichnen desselben Tabs (Anlegen, Farbe wechseln) die Scrollposition halten.
+    const scroll = this.current === tab ? this.root.querySelector('.tab-body')?.scrollTop : 0;
+    const tabs = TABS.map(
+      (t) =>
+        `<button role="tab" aria-selected="${t.id === tab}" data-act="tab" data-tab="${t.id}">${t.label}${t.key ? `<kbd>${t.key}</kbd>` : ''}</button>`,
+    ).join('');
+    this.show(
+      tab,
+      `<section class="box window"><nav class="tabs" role="tablist">${tabs}</nav><div class="tab-body" role="tabpanel">${body}</div><div class="row footer"><button data-act="close">Weiterspielen</button></div></section>`,
+    );
+    this.root.querySelector('.tab-body').scrollTop = scroll ?? 0;
   }
 
   close() {
@@ -109,21 +132,21 @@ export class Ui {
           )
           .join('')
       : '<li class="muted">Der Beutel ist leer.</li>';
-    this.show(
+    this.showTab(
       'inventory',
-      `<section class="box"><h2>Inventar</h2><p class="muted">Gold: ${gold}</p><h3>Angelegt</h3><ul>${slotRows}</ul><h3>Beutel</h3><ul>${bagRows}</ul><div class="row"><button data-act="close">Schließen</button></div></section>`,
+      `<p class="muted">Gold: ${gold}</p><h3>Angelegt</h3><ul>${slotRows}</ul><h3>Beutel</h3><ul>${bagRows}</ul>`,
+    );
+  }
+
+  /** Weltkarte. Das Canvas wird danach von der Spiellogik gezeichnet (drawWorldMap). */
+  map() {
+    this.showTab(
+      'map',
+      `<canvas id="map-canvas" class="map-canvas" width="480" height="480"></canvas><p class="muted">Unentdecktes bleibt im Nebel. Oben ist Norden.</p>`,
     );
   }
 
   /** @param {{ title: string, text: string, done: boolean }[]} entries */
-  /** Weltkarte. Das Canvas wird danach von der Spiellogik gezeichnet (drawWorldMap). */
-  map() {
-    this.show(
-      'map',
-      `<section class="box map"><h2>Karte</h2><canvas id="map-canvas" class="map-canvas" width="480" height="480"></canvas><p class="muted">Unentdecktes bleibt im Nebel. Oben ist Norden.</p><div class="row"><button data-act="close">Schließen</button></div></section>`,
-    );
-  }
-
   quests(entries) {
     const rows = entries.length
       ? entries
@@ -133,16 +156,11 @@ export class Ui {
           )
           .join('')
       : '<li class="muted">Noch keine Aufgaben.</li>';
-    this.show(
-      'quests',
-      `<section class="box"><h2>Aufgaben</h2><ul>${rows}</ul><div class="row"><button data-act="close">Schließen</button></div></section>`,
-    );
+    this.showTab('quests', `<ul>${rows}</ul>`);
   }
 
-  /**
-   * @param {{ slots: { id: string, savedAt: number | null }[], settings: { sensitivity: number, volume: number }, look: { key: string, label: string, color: string }[] }} view
-   */
-  pause({ slots, settings, look }) {
+  /** Spielstände. @param {{ id: string, savedAt: number | null }[]} slots */
+  pause(slots) {
     const fmt = (t) => (t ? new Date(t).toLocaleString('de-DE') : 'leer');
     const slotRows = slots
       .map((s) => {
@@ -153,22 +171,31 @@ export class Ui {
         return `<li><span>${label}<br><span class="muted">${fmt(s.savedAt)}</span></span>${save}${load}</li>`;
       })
       .join('');
-    const lookRows = look
+    this.showTab('pause', `<ul>${slotRows}</ul>`);
+  }
+
+  /** @param {{ key: string, label: string, color: string }[]} look */
+  look(look) {
+    const rows = look
       .map(
         (l) =>
           `<li><span><span class="swatch" style="background:${l.color}"></span>${esc(l.label)}</span><button data-act="look" data-key="${l.key}" data-step="-1">◀</button><button data-act="look" data-key="${l.key}" data-step="1">▶</button></li>`,
       )
       .join('');
-    this.show(
-      'pause',
-      `<section class="box"><h2>Pause</h2>
-        <div class="row"><button data-act="resume">Weiterspielen</button></div>
-        <h3>Spielstände</h3><ul>${slotRows}</ul>
-        <h3>Einstellungen</h3>
-        <div class="row"><label>Mausempfindlichkeit <input type="range" min="0.5" max="2" step="0.1" value="${settings.sensitivity}" data-input="sens"></label></div>
-        <div class="row"><label>Lautstärke <input type="range" min="0" max="1" step="0.05" value="${settings.volume}" data-input="volume"></label></div>
-        <h3>Aussehen</h3><ul>${lookRows}</ul>
-      </section>`,
+    this.showTab('look', `<ul>${rows}</ul>`);
+  }
+
+  /** @param {{ sensitivity: number, volume: number }} settings */
+  settings(settings) {
+    this.showTab(
+      'settings',
+      `<div class="row"><label>Mausempfindlichkeit <input type="range" min="0.5" max="2" step="0.1" value="${settings.sensitivity}" data-input="sens"></label></div>
+        <div class="row"><label>Lautstärke <input type="range" min="0" max="1" step="0.05" value="${settings.volume}" data-input="volume"></label></div>`,
     );
+  }
+
+  /** Alle Tasten auf einen Blick. */
+  keys() {
+    this.showTab('keys', `<div class="keys-columns">${keyHelpHtml()}</div>`);
   }
 }
