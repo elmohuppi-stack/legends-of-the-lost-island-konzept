@@ -38,6 +38,17 @@ export function savedTime(data) {
 }
 
 /**
+ * Der zuletzt gespeicherte Stand aus einer Liste.
+ * @param {{ id: string, savedAt: number }[]} saves
+ * @returns {{ id: string, savedAt: number } | null}
+ */
+export function latestSave(saves) {
+  let best = null;
+  for (const s of saves) if (!best || s.savedAt > best.savedAt) best = s;
+  return best;
+}
+
+/**
  * Spielzustand aus einem Speicherstand wiederherstellen.
  * @param {any} data
  * @param {{ restore: (d: object) => void }} state GameState

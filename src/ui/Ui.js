@@ -159,6 +159,27 @@ export class Ui {
     this.showTab('quests', `<ul>${rows}</ul>`);
   }
 
+  /**
+   * Startfrage: letzten Spielstand laden (Standard) oder neu beginnen.
+   * @param {{ label: string, savedAt: number }} latest
+   * @returns {Promise<'continue' | 'new'>}
+   */
+  askStart({ label, savedAt }) {
+    const when = new Date(savedAt).toLocaleString('de-DE');
+    return new Promise((resolve) => {
+      this.onAction = (action) => {
+        if (action !== 'continue' && action !== 'new') return;
+        this.close();
+        resolve(action);
+      };
+      this.show(
+        'start',
+        `<section class="box start"><h2>Willkommen zurück</h2><p>Letzter Spielstand: ${esc(label)}<br><span class="muted">${esc(when)}</span></p><div class="row footer"><button data-act="continue">Letzten Spielstand laden</button><button data-act="new">Neu beginnen</button></div></section>`,
+      );
+      this.root.querySelector('[data-act="continue"]').focus();
+    });
+  }
+
   /** Spielstände. @param {{ id: string, savedAt: number | null }[]} slots */
   pause(slots) {
     const fmt = (t) => (t ? new Date(t).toLocaleString('de-DE') : 'leer');
