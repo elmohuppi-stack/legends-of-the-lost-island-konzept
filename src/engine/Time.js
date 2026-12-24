@@ -4,6 +4,9 @@ export const FIXED_STEP = 1 / 60;
 /** Obergrenze für einen Frame, damit nach Pausen keine Schritt-Lawine entsteht. */
 export const MAX_FRAME_TIME = 0.25;
 
+/** So weit (Sekunden) darf ein Bild vom Takt abweichen und gilt trotzdem als genau im Takt. */
+const SNAP = 0.001;
+
 /**
  * Fixed-Timestep-Akkumulator. Reine Logik ohne Browser-Abhängigkeit, daher testbar.
  */
@@ -22,10 +25,14 @@ export class FixedTimestep {
    * @returns {number} Anzahl der Simulationsschritte.
    */
   consume(frameSeconds) {
-    const clamped = Math.min(Math.max(frameSeconds, 0), MAX_FRAME_TIME);
+    let clamped = Math.min(Math.max(frameSeconds, 0), MAX_FRAME_TIME);
+    // Messrauschen der Bildzeiten glätten (60 und 120 Hz), sonst gibt es Leer- und Doppelschritte.
+    const half = this.step / 2;
+    const halves = Math.round(clamped / half);
+    if (Math.abs(clamped - halves * half) < SNAP) clamped = halves * half;
     this.accumulator += clamped;
     let steps = 0;
-    while (this.accumulator >= this.step) {
+    while (this.accumulator >= this.step - 1e-9) {
       this.accumulator -= this.step;
       steps += 1;
     }
@@ -34,6 +41,6 @@ export class FixedTimestep {
 
   /** Anteil des nächsten, noch nicht ausgeführten Schritts (0..1) für Interpolation. */
   get alpha() {
-    return this.accumulator / this.step;
+    return Math.max(0, this.accumulator / this.step);
   }
 }

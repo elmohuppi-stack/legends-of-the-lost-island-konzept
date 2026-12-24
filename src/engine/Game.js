@@ -3,6 +3,7 @@ import { EventBus } from './EventBus.js';
 import { Renderer } from './Renderer.js';
 import { Input } from './Input.js';
 import { FixedTimestep, FIXED_STEP } from './Time.js';
+import { Interpolation } from './Interpolation.js';
 
 /**
  * Game Loop: feste Simulationsschritte für Physik und Gameplay,
@@ -18,6 +19,7 @@ export class Game {
     this.input = new Input(canvas, this.bus);
     this.timestep = new FixedTimestep(FIXED_STEP);
     this.systems = [];
+    this.interpolation = new Interpolation();
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
     this.lastTime = 0;
@@ -70,6 +72,7 @@ export class Game {
       steps = this.timestep.consume(frameSeconds);
     }
     for (let i = 0; i < steps; i++) {
+      this.interpolation.capture([this.camera, ...this.scene.children]);
       for (const system of this.systems) system.update(FIXED_STEP);
       this.simTime += FIXED_STEP;
       this.frame += 1;
@@ -79,7 +82,9 @@ export class Game {
 
     const alpha = this.timestep.alpha;
     for (const system of this.systems) system.render?.(alpha);
+    this.interpolation.apply(alpha);
     this.renderer.render(this.scene, this.camera);
+    this.interpolation.restore();
 
     requestAnimationFrame(this.tick);
   };
