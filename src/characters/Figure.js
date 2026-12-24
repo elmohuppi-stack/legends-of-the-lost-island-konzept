@@ -10,8 +10,8 @@ import { clipTime } from './ClipTiming.js';
  * Sockets für Ausrüstung: `handR`, `handL`, `head`.
  */
 
-/** Die Modelle sind rund 2,2 Einheiten hoch, im Spiel sind Menschen etwa 1,8 m groß. */
-const MODEL_SCALE = 0.8;
+/** Gestreckt sind die Modelle rund 2,1 Einheiten hoch, im Spiel sind Menschen etwa 1,8 m groß. */
+const MODEL_SCALE = 0.83;
 const FADE = 0.16;
 const LAND_TIME = 0.28;
 
@@ -21,10 +21,10 @@ const LAND_TIME = 0.28;
  */
 const POSES = {
   idle: { clip: 'Idle_A' },
-  walk: { clip: 'Walking_A', stride: 1.3 },
-  run: { clip: 'Running_A', stride: 3.2 },
-  sprint: { clip: 'Running_B', stride: 3.8 },
-  sneak: { clip: 'Sneaking', stride: 0.9 },
+  walk: { clip: 'Walking_A', stride: 1.9 },
+  run: { clip: 'Running_A', stride: 4.7 },
+  sprint: { clip: 'Running_B', stride: 5.6 },
+  sneak: { clip: 'Sneaking', stride: 1.35 },
   jump: { clip: 'Jump_Start', once: true, from: 0.25, fade: 0.08 },
   fall: { clip: 'Jump_Idle' },
   land: { clip: 'Jump_Land', once: true, from: 0.12, fade: 0.06 },

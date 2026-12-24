@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { stretchClip, stretchRig } from './Proportions.js';
 
 /**
  * Lädt Figuren, Waffen und Animationen (KayKit, CC0, siehe ASSETS.md) und färbt sie um.
@@ -81,10 +82,13 @@ export async function loadCharacterModels() {
     loadAll(PROPS, (name) => `props/${name}.gltf`),
     loader.loadAsync('animations.glb'),
   ]);
+  for (const scene of characters.values()) stretchRig(scene);
   library = {
     characters,
     props,
-    clips: new Map(animations.animations.map((clip) => [clip.name, clip])),
+    clips: new Map(
+      animations.animations.map((clip) => [clip.name, stretchClip(clip, animations.scene)]),
+    ),
   };
 }
 

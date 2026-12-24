@@ -40,7 +40,7 @@ Der Grafikstil ist kein Kompromiss, sondern das **Markenzeichen**.
 **Figuren** sehen aus wie hochwertige Spielzeugfiguren (eigener Entwurf, keine Nachbildung eines Markenprodukts):
 
 - Einfacher, beweglicher Körper mit klaren Gelenken
-- Große, austauschbare Köpfe und Frisuren
+- Austauschbare Köpfe und Frisuren, leicht vergrößert, aber nicht im Chibi-Verhältnis
 - Deutlich erkennbare Kleidung und Rüstung
 - Kleine Schwerter, Schilde, Bögen und Zauberstäbe
 - Übertriebene, charmante, bewusst etwas mechanische Bewegungen

@@ -16,4 +16,5 @@ Alle Dateien unter `public/models/` stammen von **Kay Lousberg** (KayKit, [kaylo
   node scripts/build-clips.js <Ordner mit Rig_Medium_*.glb> public/models/animations.glb
   ```
 
+- Die Figuren bekommen beim Laden einen kleineren Kopf und längere Beine und Arme, die Clips werden passend umgerechnet (`src/characters/Proportions.js`, Faktoren oben in der Datei).
 - Haut, Haare und Kleidung färbt das Spiel beim Laden um (`src/characters/CharacterModels.js`). Die Modelldateien selbst sind unverändert.
