@@ -142,4 +142,33 @@ describe('Kampf der Spielfigur', () => {
     expect(poses.length).toBeGreaterThan(2);
     expect(Math.min(...poses.slice(0, -1).map((p) => p.steps))).toBeGreaterThan(30);
   });
+
+  it('schaltet das Schleichen mit C um und steht beim Sprinten wieder auf', () => {
+    const { player, step, press, release } = setup();
+    const tap = (code) => {
+      press(code);
+      step();
+      release(code);
+      step();
+    };
+    tap('KeyC');
+    expect(player.sneaking).toBe(true);
+    tap('KeyC');
+    expect(player.sneaking).toBe(false);
+    tap('KeyC');
+    tap('ShiftLeft');
+    expect(player.sneaking).toBe(false);
+  });
+
+  it('schlägt mit G sofort schwer und läuft mit den Pfeiltasten', () => {
+    const { player, step, press } = setup();
+    press('KeyG');
+    step();
+    expect(player.state).toBe('heavy');
+    const before = player.z;
+    step(1.5);
+    press('ArrowUp');
+    step(0.5);
+    expect(player.z).not.toBe(before);
+  });
 });
