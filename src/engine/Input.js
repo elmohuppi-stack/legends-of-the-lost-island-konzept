@@ -28,7 +28,8 @@ export class Input {
     this.onKeyUp = (e) => this.keysDown.delete(e.code);
     this.onMouseDown = (e) => {
       const code = MOUSE_CODES[e.button];
-      if (!code) return;
+      // Ohne gefangene Maus dient der Klick nur dem Fangen oder dem Menü, nicht dem Kampf.
+      if (!code || !this.locked) return;
       if (!this.keysDown.has(code)) this.keysPressed.add(code);
       this.keysDown.add(code);
     };
@@ -42,9 +43,7 @@ export class Input {
       this.mouseDelta.x += e.movementX;
       this.mouseDelta.y += e.movementY;
     };
-    this.onClick = () => {
-      if (!this.locked) this.target.requestPointerLock?.();
-    };
+    this.onClick = () => this.capture();
     this.onLockChange = () => {
       this.locked = document.pointerLockElement === this.target;
       this.bus.emit('input:pointerlock', this.locked);
@@ -58,6 +57,14 @@ export class Input {
     window.addEventListener('contextmenu', this.onContextMenu);
     this.target.addEventListener('click', this.onClick);
     document.addEventListener('pointerlockchange', this.onLockChange);
+  }
+
+  /**
+   * Maus für die Blickrichtung fangen. Der Browser erlaubt das nur kurz nach einer Eingabe
+   * (nicht nach Esc); lehnt er ab, fängt der nächste Klick ins Spiel.
+   */
+  capture() {
+    if (!this.locked) this.target.requestPointerLock?.()?.catch(() => {});
   }
 
   /** @param {string} code z. B. 'KeyW' */

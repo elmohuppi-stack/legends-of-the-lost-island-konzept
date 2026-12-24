@@ -31,6 +31,8 @@ export class GameState {
     this.quests = new QuestLog(quests, onQuestEvent);
     /** @type {Record<string, number>} */
     this.kills = {};
+    /** Schon gehörte Dialogknoten (`npc/knoten`), siehe DialogRunner. */
+    this.heard = new Set();
     this.appearance = { ...DEFAULT_APPEARANCE };
     this.quests.ctx = this.ctx();
   }
@@ -85,6 +87,7 @@ export class GameState {
       quests: this.quests.toJSON(),
       exploration: this.exploration.toJSON(),
       kills: { ...this.kills },
+      heard: [...this.heard],
       appearance: { ...this.appearance },
     };
   }
@@ -101,6 +104,7 @@ export class GameState {
     this.quests.restore(d.quests);
     this.exploration.restore(d.exploration);
     this.kills = { ...(d.kills ?? {}) };
+    this.heard = new Set(d.heard ?? []);
     this.appearance = { ...DEFAULT_APPEARANCE, ...(d.appearance ?? {}) };
     this.quests.ctx = this.ctx();
   }

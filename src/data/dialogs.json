@@ -4,6 +4,7 @@
     "nodes": {
       "root": {
         "text": "Die Goblins aus dem Norden machen uns das Leben schwer. Kannst du etwas tun?",
+        "again": "Gibt es etwas Neues?",
         "choices": [
           {
             "text": "Was weißt du über die Goblins?",
@@ -33,6 +34,7 @@
       },
       "info": {
         "text": "Sie wohnen im Lager östlich vom Weg. Die Alten sagen, ihnen gehörte einmal das Land am Hang.",
+        "again": "Das Lager liegt östlich vom Weg.",
         "choices": [
           {
             "text": "Zurück.",
@@ -113,6 +115,7 @@
     "nodes": {
       "root": {
         "text": "Die Esse frisst Erz wie ein Drache. Willst du etwas?",
+        "again": "Willst du etwas?",
         "choices": [
           {
             "text": "Ich soll Erz für dich holen.",
@@ -170,6 +173,7 @@
     "nodes": {
       "root": {
         "text": "Der Eintopf braucht Waldpilze. Drei sollten reichen.",
+        "again": "Na, wieder da?",
         "choices": [
           {
             "text": "Ich suche sie für dich.",
@@ -209,6 +213,7 @@
       },
       "chat": {
         "text": "Ruhig ist es hier. Seit die Goblins nicht mehr so frech sind, schlafe ich besser.",
+        "again": "Wie gesagt, ruhig ist es hier.",
         "choices": [
           {
             "text": "Danke.",
@@ -227,6 +232,7 @@
     "nodes": {
       "root": {
         "text": "Gold gegen Waren, mein Freund. Pfeile, Tränke, was du brauchst.",
+        "again": "Was brauchst du?",
         "choices": [
           {
             "text": "Zeig mir deine Waren.",
@@ -249,6 +255,7 @@
     "nodes": {
       "root": {
         "text": "Halt. Hier ist das Dorf, und wir passen auf. Die Goblins haben uns genug Ärger gemacht.",
+        "again": "Ach, du bist es.",
         "choices": [
           {
             "text": "Alles ruhig?",
@@ -262,6 +269,7 @@
       },
       "calm": {
         "text": "Ruhig, seit du hier bist. Der Schmied ist gut, die Händlerin auch.",
+        "again": "Alles ruhig.",
         "choices": [
           {
             "text": "Danke.",
@@ -280,6 +288,7 @@
     "nodes": {
       "root": {
         "text": "Ragnar, Hafenmeister. Die Schiffe kommen selten, seit die Goblins die Küste unsicher machen.",
+        "again": "Was gibt es?",
         "choices": [
           {
             "text": "Gibt es hier etwas zu entdecken?",
@@ -293,6 +302,7 @@
       },
       "tips": {
         "text": "Im Norden liegt das Gebirge, im Südwesten der Zauberwald. Wer die Küste entlanggeht, findet mehr als Muscheln.",
+        "again": "Wie gesagt: Gebirge im Norden, Zauberwald im Südwesten.",
         "choices": [
           {
             "text": "Danke.",
@@ -311,6 +321,7 @@
     "nodes": {
       "root": {
         "text": "Salzwasser frisst Stahl schneller als Goblins. Deshalb mache ich nur, was lange hält. Was brauchst du?",
+        "again": "Was brauchst du?",
         "choices": [
           {
             "text": "Zeig mir deine Waren.",
@@ -328,6 +339,7 @@
       },
       "tips": {
         "text": "Die Schiffe bringen Erz aus dem Norden, wenn die Goblins sie lassen. Ragnar weiß mehr darüber.",
+        "again": "Frag Ragnar, der weiß mehr.",
         "choices": [
           {
             "text": "Danke.",
@@ -346,6 +358,7 @@
     "nodes": {
       "root": {
         "text": "Herzlich willkommen in meiner Taverne! Essen gibt es später. Erst mal: was brauchst du?",
+        "again": "Was darf es sein?",
         "choices": [
           {
             "text": "Zeig mir deine Waren.",
@@ -368,6 +381,7 @@
     "nodes": {
       "root": {
         "text": "Halt. Der Hafen ist ruhig, und so soll es bleiben.",
+        "again": "Na?",
         "choices": [
           {
             "text": "Alles ruhig?",
@@ -381,6 +395,7 @@
       },
       "calm": {
         "text": "Bisher ja. Die Schmiedin in der Hauptstadt hat gute Klingen, sagt man.",
+        "again": "Bisher ja.",
         "choices": [
           {
             "text": "Danke.",

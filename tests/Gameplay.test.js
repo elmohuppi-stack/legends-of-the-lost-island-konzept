@@ -211,3 +211,29 @@ describe('Speicherstand', () => {
     expect(() => migrate(null)).toThrow();
   });
 });
+
+describe('Wiederholte Gespräche', () => {
+  const smith = () => dialogs.harbor_smith;
+  const open = (s) => new DialogRunner(smith(), s, 'harbor_smith');
+
+  it('spricht die lange Begrüßung nur beim ersten Mal', () => {
+    const s = newState();
+    const { text, again } = smith().nodes.root;
+    expect(open(s).current().text).toBe(text);
+    expect(open(s).current().text).toBe(again);
+  });
+
+  it('bleibt beim Text, solange das Gesprächsfenster offen ist', () => {
+    const run = open(newState());
+    run.current();
+    expect(run.current().text).toBe(smith().nodes.root.text);
+  });
+
+  it('merkt sich Gehörtes im Spielstand', () => {
+    const s = newState();
+    open(s);
+    const loaded = newState();
+    loaded.restore(JSON.parse(JSON.stringify(s.toJSON())));
+    expect(open(loaded).current().text).toBe(smith().nodes.root.again);
+  });
+});

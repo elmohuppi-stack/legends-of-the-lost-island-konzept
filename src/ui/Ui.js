@@ -159,16 +159,24 @@ export class Ui {
     this.showTab('quests', `<ul>${rows}</ul>`);
   }
 
-  /** Spielstände. @param {{ id: string, savedAt: number | null }[]} slots */
-  pause(slots) {
+  /**
+   * Spielstände.
+   * @param {{ id: string, savedAt: number | null }[]} slots
+   * @param {{ slot: string, ok: boolean } | null} [result] Ergebnis des letzten Speicherns
+   */
+  pause(slots, result = null) {
     const fmt = (t) => (t ? new Date(t).toLocaleString('de-DE') : 'leer');
     const slotRows = slots
       .map((s) => {
         const label = s.id === 'auto' ? 'Autospeicher' : `Speicherplatz ${s.id.slice(-1)}`;
+        const done = result?.slot === s.id ? (result.ok ? 'saved' : 'save-failed') : '';
+        const caption = { saved: '✓ Gespeichert', 'save-failed': '✗ Fehlgeschlagen' }[done];
         const save =
-          s.id === 'auto' ? '' : `<button data-act="save" data-slot="${s.id}">Speichern</button>`;
+          s.id === 'auto'
+            ? ''
+            : `<button class="save ${done}" data-act="save" data-slot="${s.id}" aria-live="polite">${caption ?? 'Speichern'}</button>`;
         const load = `<button data-act="load" data-slot="${s.id}" ${s.savedAt ? '' : 'disabled'}>Laden</button>`;
-        return `<li><span>${label}<br><span class="muted">${fmt(s.savedAt)}</span></span>${save}${load}</li>`;
+        return `<li class="${done}"><span>${label}<br><span class="muted">${fmt(s.savedAt)}</span></span>${save}${load}</li>`;
       })
       .join('');
     this.showTab(

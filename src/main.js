@@ -152,6 +152,8 @@ async function boot() {
   let selectRanged = false;
   let activeDialog = null;
   let shopName = null;
+  let saveResult = null;
+  let saveResultTimer = 0;
   let dead = false;
   let respawnTimer = 0;
   let autosaveTimer = 0;
@@ -371,6 +373,7 @@ async function boot() {
     shopName = null;
     sound.stopSpeech();
     ui.close();
+    input.capture();
   };
 
   const showDialog = () => {
@@ -386,7 +389,7 @@ async function boot() {
       toast(`${npc.name} hat im Moment nichts zu sagen.`);
       return;
     }
-    activeDialog = { npc, runner: new DialogRunner(dialog, state) };
+    activeDialog = { npc, runner: new DialogRunner(dialog, state, npc.id) };
     showDialog();
   };
 
@@ -528,7 +531,7 @@ async function boot() {
     ui.quests(entries);
   };
 
-  const showPause = () => ui.pause(slotInfo);
+  const showPause = () => ui.pause(slotInfo, saveResult);
 
   const showLook = () => {
     ui.look(
@@ -569,10 +572,24 @@ async function boot() {
       const areaId = inDungeon() ? area.id : null;
       await writeSave(slot, buildSave(state, player, undefined, dayCycle.elapsed, areaId));
       if (!quiet) toast('Spielstand gespeichert');
+      return true;
     } catch (err) {
       console.warn('Speichern fehlgeschlagen', err);
       if (!quiet) toast('Speichern hat nicht geklappt');
+      return false;
     }
+  };
+
+  /** Speichern aus dem Menü: Ergebnis kurz am Speicherplatz zeigen. */
+  const saveFromMenu = async (slot) => {
+    const ok = await saveTo(slot);
+    clearTimeout(saveResultTimer);
+    saveResult = { slot, ok };
+    await refreshSlots();
+    saveResultTimer = setTimeout(() => {
+      saveResult = null;
+      if (ui.current === 'pause') showPause();
+    }, 2000);
   };
 
   ui.onAction = (action, data) => {
@@ -602,7 +619,7 @@ async function boot() {
         closeUi();
         break;
       case 'save':
-        saveTo(data.slot).then(refreshSlots);
+        saveFromMenu(data.slot);
         break;
       case 'load':
         requestLoadAfterReload(data.slot);
