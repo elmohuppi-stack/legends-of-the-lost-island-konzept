@@ -135,7 +135,7 @@ body {
   position: absolute;
   top: 64px;
   right: 12px;
-  width: min(380px, calc(100vw - 24px));
+  width: min(400px, calc(100vw - 24px));
   max-height: calc(100vh - 76px);
   overflow: hidden;
   box-sizing: border-box;
@@ -185,7 +185,7 @@ body {
 
 .keys-section dl {
   display: grid;
-  grid-template-columns: 112px 1fr;
+  grid-template-columns: 138px 1fr;
   gap: 1px 10px;
   margin: 0;
 }
