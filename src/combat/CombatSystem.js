@@ -1,5 +1,10 @@
 import { isInArc } from './Geometry.js';
 
+/** So nah bemerkt ein Gegner den Schlag der Figur. */
+const EVADE_NOTICE = 2.6;
+/** So lange taumelt ein Gegner nach einer Parade. */
+const PARRY_STAGGER = 1.3;
+
 /**
  * Trefferauflösung: Spieler gegen Gegner und Kisten, Gegner gegen Spieler.
  * Jeder Schlag und jeder Gegner-Angriff zählt höchstens einmal.
@@ -30,6 +35,7 @@ export class CombatSystem {
     this.swingKey = null;
     this.swingId = -1;
     this.swingHits = new Set();
+    this.seenSwing = player.swingId;
     /** Pro Gegner-Angriff: wurde der Spieler schon getroffen? */
     this.enemyHitIds = new Map();
   }
@@ -38,12 +44,13 @@ export class CombatSystem {
    * Treffer auf einen Gegner (Nahkampf oder Pfeil): Schaden, Wirkung, Belohnung bei Tod.
    * @param {import('./Enemy.js').Enemy} enemy
    * @param {number} damage
-   * @param {{ source: 'melee' | 'arrow', from: { x: number, z: number }, heavy?: boolean }} opts
+   * @param {{ source: 'melee' | 'arrow', from: { x: number, z: number }, heavy?: boolean, stagger?: number, unblockable?: boolean }} opts
    */
-  hitEnemy(enemy, damage, { source, from, heavy = false }) {
+  hitEnemy(enemy, damage, { source, from, heavy = false, stagger = 0, unblockable = false }) {
     if (!enemy.alive) return null;
     const unaware = !enemy.aware;
-    const result = enemy.takeDamage(damage, from);
+    const result = enemy.takeDamage(damage, from, { blockable: !unblockable });
+    if (result.evaded) return result;
     const at = { x: enemy.x, y: enemy.y + 1, z: enemy.z };
     if (result.blocked) {
       this.effects.burst(at, '#cfd8e3', 8);
@@ -60,6 +67,8 @@ export class CombatSystem {
       damage: result.damage,
       target: enemy.id,
     });
+    // Schwere Angreifer lassen sich nicht aus ihrem Ausholen treten.
+    if (stagger && !(enemy.config.telegraph && enemy.state === 'attack')) enemy.stagger(stagger);
     if (source === 'arrow') this.onXp('bow', 3);
     else this.onXp('oneHanded', 2);
     if (result.killed) this.onKill(enemy, { unaware, source });
@@ -70,6 +79,15 @@ export class CombatSystem {
   update(_dt) {
     const player = this.player;
     const enemies = this.getEnemies();
+
+    // Flinke Gegner versuchen, einem neuen Schlag auszuweichen.
+    if (player.swingId !== this.seenSwing) {
+      this.seenSwing = player.swingId;
+      for (const enemy of enemies) {
+        const p = player.position;
+        if (Math.hypot(enemy.x - p.x, enemy.z - p.z) < EVADE_NOTICE) enemy.tryEvade(p);
+      }
+    }
 
     // Spieler trifft Gegner und Kisten.
     const hb = player.activeHitbox();
@@ -86,13 +104,15 @@ export class CombatSystem {
         this.hitEnemy(enemy, hb.damage, {
           source: 'melee',
           from: player.position,
-          heavy: hb.key === 'heavy',
+          heavy: hb.heavy,
+          stagger: hb.stagger,
+          unblockable: hb.unblockable,
         });
       }
       this.crates.hitWithin(
         (t) => isInArc(hb, hb.facing, { x: t.x, z: t.z }, hb.range + 0.4, hb.arc),
         hb.facing,
-        hb.key === 'heavy' ? 7 : 3.5,
+        hb.heavy ? 7 : 3.5,
       );
     }
 
@@ -104,7 +124,13 @@ export class CombatSystem {
       if (!isInArc(ehb, ehb.facing, player.position, ehb.range, ehb.arc)) continue;
       this.enemyHitIds.set(enemy.id, enemy.attackId);
       const result = player.takeDamage(ehb.damage, enemy.position);
-      if (result.hit) {
+      if (result.parried) {
+        enemy.stagger(PARRY_STAGGER);
+        this.effects.addShake(0.35);
+        this.game.hitStop(0.12);
+        const p = player.position;
+        this.effects.burst({ x: p.x, y: p.y + 1.2, z: p.z }, '#ffe27a', 20);
+      } else if (result.hit) {
         this.effects.addShake(result.blocked ? 0.15 : 0.4);
         this.game.hitStop(result.blocked ? 0.04 : 0.07);
         const p = player.position;

@@ -4,6 +4,7 @@ import { stepVertical } from './GroundContact.js';
 import { Stats } from './Stats.js';
 import { Outfit } from './Outfit.js';
 import { pushOutOfColliders } from '../combat/Geometry.js';
+import { MOVES, PARRY_WINDOW, WEAPON_BLOCK, dodgeKind } from '../combat/Moves.js';
 import { HALF_SIZE } from '../world/Terrain.js';
 
 export const PLAYER_RADIUS = 0.35;
@@ -16,6 +17,16 @@ const SPRINT_SPEED = 7;
 const ROLL_SPEED = 7.5;
 const ROLL_TIME = 0.55;
 const ROLL_IFRAMES = 0.35;
+const DODGE_SPEED = 6.5;
+const DODGE_TIME = 0.4;
+const DODGE_IFRAMES = 0.28;
+const DODGE_COST = 14;
+/** Zeit für den Gegenschlag nach einer Parade. */
+const RIPOSTE_TIME = 1.2;
+/** Zurückzucken, wenn ein Schlag im Block landet. */
+const BLOCK_RECOIL = 0.25;
+/** Schnelles Wiederholen der Blocktaste gibt keine neue Parade. */
+const PARRY_COOLDOWN = 0.6;
 const JUMP_VELOCITY = 6.4;
 const GRAVITY = 22;
 const SPRINT_DRAIN = 14;
@@ -24,7 +35,6 @@ const BLOCK_HIT_COST = 12;
 const ROLL_COST = 20;
 const JUMP_COST = 10;
 const LIGHT_COST = 8;
-const HEAVY_COST = 26;
 const HOLD_FOR_HEAVY = 0.28;
 const COMBO_WINDOW = 0.9;
 const DRAW_TIME = 0.8;
@@ -34,11 +44,8 @@ export const ARROW_SPEED = 26;
 export const ARROW_LOFT = 4;
 export const LIGHT_DURATION = 0.45;
 export const LIGHT_HIT = [0.14, 0.3];
-export const HEAVY_DURATION = 1.0;
-export const HEAVY_HIT = [0.6, 0.78];
 /** Schadensfaktor je Combo-Stufe (Grundschaden der Waffe mal Faktor). */
 export const COMBO_MULT = [0.8, 0.9, 1.4];
-export const HEAVY_MULT = 2.2;
 export const SWORD_RANGE = 1.9;
 export const SWORD_ARC = 110;
 const ARMOR_PER_POINT = 0.04;
@@ -89,6 +96,9 @@ export class Player {
     this.combo = 0;
     this.comboTimer = 0;
     this.rollDir = { x: 0, z: 0 };
+    /** Richtung des letzten Ausweichschritts relativ zum Gegner. */
+    this.dodge = 'back';
+    this.#resetCombatTimers();
     this.moving = false;
     /** Tatsächliche Geschwindigkeit am Boden, steuert das Schritttempo. */
     this.groundSpeed = 0;
@@ -130,10 +140,11 @@ export class Player {
   }
 
   get isBusy() {
-    return ['roll', 'attack', 'heavy', 'hurt', 'draw'].includes(this.state);
+    return ['roll', 'dodge', 'attack', 'hurt', 'draw'].includes(this.state) || this.state in MOVES;
   }
 
   get invulnerable() {
+    if (this.state === 'dodge') return this.stateTime < DODGE_IFRAMES;
     return this.state === 'roll' && this.stateTime < ROLL_IFRAMES;
   }
 
@@ -158,6 +169,8 @@ export class Player {
    */
   update(dt, ctx) {
     if (this.stats.isDead) {
+      this.figure.root.position.y = 0;
+      this.figure.root.rotation.set(0, 0, 0);
       this.figure.setPose('dead');
       this.figure.update(dt);
       this.#placeGroup();
@@ -169,6 +182,10 @@ export class Player {
     this.hurtCooldown = Math.max(0, this.hurtCooldown - dt);
     this.releaseTimer = Math.max(0, this.releaseTimer - dt);
     if (this.comboTimer === 0) this.combo = 0;
+    this.riposteTimer = Math.max(0, this.riposteTimer - dt);
+    this.parryTimer = Math.max(0, this.parryTimer - dt);
+    this.parryCooldown = Math.max(0, this.parryCooldown - dt);
+    this.blockRecoil = Math.max(0, this.blockRecoil - dt);
 
     const input = this.input;
     const holding = ATTACK_CODES.some((code) => input.isDown(code));
@@ -221,13 +238,8 @@ export class Player {
 
     // Ausweichen oder Springen.
     if (pressedSpace) {
-      if (
-        ctx.enemyNear &&
-        this.stats.stamina >= ROLL_COST &&
-        !this.isBusy &&
-        this.state !== 'block'
-      ) {
-        this.#startRoll(mx, mz);
+      if (ctx.enemyNear && !this.isBusy && this.onGround) {
+        this.#startEvade(mx, mz, ctx.target);
       } else if (this.onGround && !this.isBusy && this.stats.spendStamina(JUMP_COST)) {
         this.vy = JUMP_VELOCITY;
         this.onGround = false;
@@ -236,11 +248,16 @@ export class Player {
       }
     }
 
-    // Blocken mit Schild, solange eine Blocktaste gehalten wird.
+    // Blocken, solange eine Blocktaste gehalten wird: mit Schild besser, sonst mit der Waffe.
+    if (BLOCK_CODES.some((code) => input.wasPressed(code)) && this.parryCooldown === 0) {
+      this.parryTimer = PARRY_WINDOW;
+      this.parryCooldown = PARRY_COOLDOWN;
+    }
+    // Nach dem Treffer eines leichten Schlags lässt sich direkt in den Block wechseln.
+    const recovering = this.state === 'attack' && this.stateTime > LIGHT_HIT[1];
     const wantBlock =
       BLOCK_CODES.some((code) => input.isDown(code)) &&
-      this.loadout.hasShield &&
-      !this.isBusy &&
+      (!this.isBusy || recovering) &&
       this.onGround &&
       !this.loadout.ranged;
     if (wantBlock && this.stats.stamina > 5) {
@@ -255,16 +272,19 @@ export class Player {
       case 'attack':
         if (this.stateTime >= this.#attackDuration()) this.#setState('idle');
         break;
-      case 'heavy':
-        if (this.stateTime >= HEAVY_DURATION) this.#setState('idle');
-        break;
       case 'roll':
         if (this.stateTime >= ROLL_TIME) this.#setState('idle');
+        break;
+      case 'dodge':
+        if (this.stateTime >= DODGE_TIME) this.#setState('idle');
         break;
       case 'hurt':
         if (this.stateTime >= 0.3) this.#setState('idle');
         break;
       default:
+        if (this.state in MOVES && this.stateTime >= MOVES[this.state].duration) {
+          this.#setState('idle');
+        }
         break;
     }
 
@@ -274,10 +294,17 @@ export class Player {
       speed = ROLL_SPEED;
       mx = this.rollDir.x;
       mz = this.rollDir.z;
+    } else if (this.state === 'dodge') {
+      speed = DODGE_SPEED;
+      mx = this.rollDir.x;
+      mz = this.rollDir.z;
     } else if (this.state === 'attack') {
       speed = 1.2;
-    } else if (this.state === 'heavy') {
-      speed = 0.3;
+    } else if (this.state in MOVES) {
+      speed = MOVES[this.state].speed;
+      // Der Stoß nach vorn geschieht auch ohne Lauftaste.
+      mx = this.facing.x;
+      mz = this.facing.z;
     } else if (this.state === 'draw') {
       speed = 1.0;
     } else if (this.state === 'block') {
@@ -291,8 +318,9 @@ export class Player {
     }
     this.noisy =
       this.state === 'attack' ||
-      this.state === 'heavy' ||
+      this.state in MOVES ||
       this.state === 'roll' ||
+      this.state === 'dodge' ||
       (this.moving && speed === SPRINT_SPEED);
     const prevX = this.x;
     const prevZ = this.z;
@@ -354,13 +382,14 @@ export class Player {
    * damit man sich weiter anschleichen und umsehen kann.
    */
   #facesTarget(target) {
-    if (['attack', 'heavy', 'block', 'draw'].includes(this.state)) return true;
+    if (['attack', 'block', 'dodge', 'draw'].includes(this.state)) return true;
+    if (this.state in MOVES) return true;
     return this.state === 'idle' && !this.moving && Boolean(target.aware) && !this.loadout.ranged;
   }
 
   /** Bogen: halten spannt, loslassen schießt. */
   #updateBow(dt, holding) {
-    if (holding && this.state !== 'roll' && this.state !== 'hurt') {
+    if (holding && !['roll', 'dodge', 'hurt'].includes(this.state)) {
       if (this.state !== 'draw') {
         if (this.stats.stamina > 0) this.#setState('draw');
       }
@@ -380,36 +409,56 @@ export class Player {
 
   /** @param {boolean} heavy */
   #tryAttack(heavy) {
-    if (this.state === 'roll' || this.state === 'hurt' || this.state === 'block') return;
-    if (heavy) {
-      if (this.state === 'heavy' || !this.stats.spendStamina(HEAVY_COST)) return;
-      this.#startAttack('heavy');
-      return;
+    if (['roll', 'dodge', 'hurt'].includes(this.state)) return;
+    // Laufende Sonderaktionen werden nicht abgebrochen.
+    if (this.state in MOVES) return;
+    if (this.state === 'block') return this.#startMove('kick');
+    if (this.riposteTimer > 0) {
+      this.riposteTimer = 0;
+      return this.#startMove('riposte');
     }
+    if (!this.onGround) return this.#startMove('leap');
+    if (heavy) return this.#startMove('heavy');
     const chaining = this.state === 'attack' && this.stateTime > LIGHT_HIT[1];
     if (this.state === 'attack' && !chaining) return;
-    if (this.state === 'heavy') return;
+    const step = this.comboTimer > 0 ? (this.combo % 4) + 1 : 1;
+    if (step === 4) {
+      if (!this.#startMove('spin')) return;
+      this.combo = 0;
+      this.comboTimer = 0;
+      return;
+    }
     if (!this.stats.spendStamina(LIGHT_COST)) return;
-    this.combo = this.comboTimer > 0 ? (this.combo % 3) + 1 : 1;
+    this.combo = step;
     this.comboTimer = COMBO_WINDOW;
-    this.#startAttack('attack');
+    this.#startSwing('attack', {
+      pose: this.loadout.melee === 'fist' ? 'punch' : 'attack',
+      duration: this.#attackDuration(),
+      hit: LIGHT_HIT,
+      variant: step - 1,
+      heavy: false,
+    });
   }
 
-  /** @param {'attack'|'heavy'} kind */
-  #startAttack(kind) {
+  /** @param {keyof typeof MOVES} name */
+  #startMove(name) {
+    const move = MOVES[name];
+    if (!this.stats.spendStamina(move.cost)) return false;
+    this.#startSwing(name, move);
+    return true;
+  }
+
+  #startSwing(state, { pose, duration, hit, variant = 0, heavy }) {
     this.swingId += 1;
-    this.#setState(kind);
+    this.#setState(state);
     this.stateTime = 0;
-    const heavy = kind === 'heavy';
-    const [hitStart, hitEnd] = heavy ? HEAVY_HIT : LIGHT_HIT;
-    const light = this.loadout.melee === 'fist' ? 'punch' : 'attack';
-    this.figure.setPose(heavy ? 'heavy' : light, {
+    this.figure.setPose(pose, {
       restart: true,
-      duration: heavy ? HEAVY_DURATION : this.#attackDuration(),
-      hit: (hitStart + hitEnd) / 2,
-      variant: this.combo - 1,
+      duration,
+      hit: (hit[0] + hit[1]) / 2,
+      variant,
     });
-    this.bus.emit('player:swing', { heavy: kind === 'heavy', combo: this.combo });
+    this.bus.emit('player:swing', { heavy: Boolean(heavy), combo: this.combo });
   }
 
   /** Dauer eines leichten Angriffs; Axt ist langsamer. */
@@ -417,11 +466,31 @@ export class Player {
     return this.loadout.melee === 'axe' ? LIGHT_DURATION * 1.3 : LIGHT_DURATION;
   }
 
-  #startRoll(mx, mz) {
+  /**
+   * Mit Gegner im Blick: seitlich und zurück als Schritt, nach vorn als Rolle.
+   * Ohne Gegner immer eine Rolle.
+   */
+  #startEvade(mx, mz, target) {
+    if (target) {
+      const dx = target.x - this.x;
+      const dz = target.z - this.z;
+      const d = Math.hypot(dx, dz) || 1;
+      const facing = { x: dx / d, z: dz / d };
+      const kind = dodgeKind({ x: mx, z: mz }, facing);
+      if (kind !== 'forward') {
+        if (!this.stats.spendStamina(DODGE_COST)) return;
+        this.dodge = kind;
+        this.rollDir = mx === 0 && mz === 0 ? { x: -facing.x, z: -facing.z } : { x: mx, z: mz };
+        this.yaw = Math.atan2(facing.x, facing.z);
+        this.#setState('dodge');
+        this.bus.emit('player:roll');
+        return;
+      }
+    }
     if (!this.stats.spendStamina(ROLL_COST)) return;
     if (mx === 0 && mz === 0) {
-      mx = -Math.sin(this.yaw);
-      mz = -Math.cos(this.yaw);
+      mx = Math.sin(this.yaw);
+      mz = Math.cos(this.yaw);
     }
     this.rollDir = { x: mx, z: mz };
     this.yaw = Math.atan2(mx, mz);
@@ -432,40 +501,28 @@ export class Player {
   /**
    * Angriffsbereich, wenn das Schwert gerade trifft. Schaden berücksichtigt Waffe,
    * Combo und Fertigkeit.
-   * @returns {{ x: number, z: number, facing: { x: number, z: number }, range: number, arc: number, damage: number, key: string } | null}
+   * @returns {{ x: number, z: number, facing: { x: number, z: number }, range: number, arc: number, damage: number, key: string, heavy: boolean, stagger: number, unblockable: boolean } | null}
    */
   activeHitbox() {
     const base = this.loadout.meleeDamage * this.loadout.oneHandedMult;
-    if (this.state === 'attack') {
-      const [a, b] = LIGHT_HIT;
-      if (this.stateTime >= a && this.stateTime <= b) {
-        const mult = COMBO_MULT[Math.max(0, this.combo - 1)] ?? COMBO_MULT[0];
-        return {
-          x: this.x,
-          z: this.z,
-          facing: this.facing,
-          range: SWORD_RANGE,
-          arc: SWORD_ARC,
-          damage: Math.max(1, Math.round(base * mult)),
-          key: `light-${this.combo}`,
-        };
-      }
-    }
-    if (this.state === 'heavy') {
-      const [a, b] = HEAVY_HIT;
-      if (this.stateTime >= a && this.stateTime <= b) {
-        return {
-          x: this.x,
-          z: this.z,
-          facing: this.facing,
-          range: SWORD_RANGE + 0.3,
-          arc: SWORD_ARC + 30,
-          damage: Math.max(1, Math.round(base * HEAVY_MULT)),
-          key: 'heavy',
-        };
-      }
-    }
-    return null;
+    const light = this.state === 'attack';
+    const move = light ? null : MOVES[this.state];
+    if (!light && !move) return null;
+    const [a, b] = light ? LIGHT_HIT : move.hit;
+    if (this.stateTime < a || this.stateTime > b) return null;
+    const mult = light ? (COMBO_MULT[this.combo - 1] ?? COMBO_MULT[0]) : move.mult;
+    return {
+      x: this.x,
+      z: this.z,
+      facing: this.facing,
+      range: SWORD_RANGE + (move?.reach ?? 0),
+      arc: move?.arc ?? SWORD_ARC,
+      damage: Math.max(1, Math.round(base * mult)),
+      key: light ? `light-${this.combo}` : this.state,
+      heavy: Boolean(move?.heavy),
+      stagger: move?.stagger ?? 0,
+      unblockable: Boolean(move?.unblockable),
+    };
   }
 
   /**
@@ -473,7 +530,7 @@ export class Player {
    * @param {number} amount
    * @param {{ x: number, z: number }} from
    * @param {{ blockable?: boolean }} [opts] Fallen lassen sich nicht blocken
-   * @returns {{ hit: boolean, blocked: boolean, damage: number }}
+   * @returns {{ hit: boolean, blocked: boolean, damage: number, parried?: boolean }}
    */
   takeDamage(amount, from, { blockable = true } = {}) {
     if (this.stats.isDead || this.invulnerable) return { hit: false, blocked: false, damage: 0 };
@@ -486,8 +543,17 @@ export class Player {
       const len = Math.hypot(toAttacker.x, toAttacker.z) || 1;
       const f = this.facing;
       const frontal = (f.x * toAttacker.x + f.z * toAttacker.z) / len > 0.3;
+      if (frontal && this.parryTimer > 0) {
+        this.parryTimer = 0;
+        this.parryCooldown = 0;
+        this.riposteTimer = RIPOSTE_TIME;
+        this.bus.emit('player:blocked');
+        return { hit: true, blocked: true, damage: 0, parried: true };
+      }
       if (frontal && this.stats.spendStamina(BLOCK_HIT_COST)) {
-        const reduction = Math.min(0.9, this.loadout.blockValue + this.loadout.blockBonus);
+        const value = this.loadout.hasShield ? this.loadout.blockValue : WEAPON_BLOCK;
+        const reduction = Math.min(0.9, value + this.loadout.blockBonus);
+        this.blockRecoil = BLOCK_RECOIL;
         dmg *= 1 - reduction;
         blocked = true;
         this.bus.emit('player:blocked');
@@ -520,6 +586,7 @@ export class Player {
     this.onGround = true;
     this.holdTime = 0;
     this.drawTime = 0;
+    this.#resetCombatTimers();
     this.#setState('idle');
     this.#placeGroup();
   }
@@ -542,17 +609,52 @@ export class Player {
     this.comboTimer = 0;
     this.holdTime = 0;
     this.drawTime = 0;
+    this.#resetCombatTimers();
     this.#setState('idle');
     this.stateTime = 0;
     this.#placeGroup();
   }
 
+  #resetCombatTimers() {
+    this.riposteTimer = 0;
+    this.parryTimer = 0;
+    this.parryCooldown = 0;
+    this.blockRecoil = 0;
+  }
+
+  /** Drehung beim Drehschlag, Hüpfer und Neigung beim Ausweichschritt. */
+  #applyBodyMotion() {
+    const root = this.figure.root;
+    root.position.y = 0;
+    root.rotation.set(0, 0, 0);
+    if (this.state === 'spin') {
+      const t = Math.min(this.stateTime / (MOVES.spin.hit[1] + 0.05), 1);
+      root.rotation.y = t * Math.PI * 2;
+    } else if (this.state === 'dodge') {
+      const k = Math.sin(Math.PI * Math.min(this.stateTime / DODGE_TIME, 1));
+      root.position.y = k * 0.3;
+      if (this.dodge === 'back') root.rotation.x = -0.3 * k;
+      else root.rotation.z = (this.dodge === 'left' ? -0.4 : 0.4) * k;
+    }
+  }
+
   #applyPose(dt) {
     const f = this.figure;
+    this.#applyBodyMotion();
     switch (this.state) {
       case 'attack':
       case 'heavy':
-        // Die Pose hat #startAttack gesetzt.
+      case 'spin':
+      case 'kick':
+      case 'leap':
+      case 'riposte':
+        // Die Pose hat #startSwing gesetzt.
+        break;
+      case 'dodge':
+        f.setPose('dodge');
+        break;
+      case 'block':
+        f.setPose(this.blockRecoil > 0 ? 'blockhit' : 'block');
         break;
       case 'roll':
         f.setPose('roll', { duration: ROLL_TIME });

@@ -19,11 +19,17 @@ export const KEY_SECTIONS = [
     rows: [
       ['1 / 2', 'Nahkampf / Bogen'],
       ['Kamera', 'wählt den Gegner (Ring), die Figur richtet sich selbst aus'],
-      ['F / Linksklick', 'leichter Angriff, der dritte in Folge trifft härter'],
+      ['F / Linksklick', 'leichter Angriff, der vierte in Folge ist ein Drehschlag'],
       ['F / Links halten', 'und loslassen: schwerer Angriff'],
+      ['Angriff im Sprung', 'Sprungschlag'],
       ['F / Links (Bogen)', 'halten spannt, loslassen schießt (braucht Pfeile)'],
-      ['Q / Rechts halten', 'blocken (nur mit Schild und im Nahkampf)'],
-      ['Leertaste', 'ausweichen, wenn ein Gegner nah ist'],
+      ['Q / Rechts halten', 'blocken (nur im Nahkampf, mit Schild besser)'],
+      [
+        'Block kurz vor dem Treffer',
+        'Parade: der Gegner taumelt, dein nächster Angriff ist ein Gegenschlag',
+      ],
+      ['Angriff beim Blocken', 'Tritt, durchbricht die Deckung'],
+      ['Leertaste', 'ausweichen, wenn ein Gegner nah ist: seitlich, zurück oder Rolle nach vorn'],
     ],
   },
   {

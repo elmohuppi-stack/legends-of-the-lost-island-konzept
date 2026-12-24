@@ -12,6 +12,9 @@ const CORPSE_TIME = 5;
 const SKELETON_BLOCK_CHANCE = 0.5;
 /** So lange bleibt nach einem abgewehrten Schlag der Schild oben. */
 const BLOCK_POSE_TIME = 0.4;
+const EVADE_TIME = 0.35;
+const EVADE_SPEED = 5;
+const EVADE_COOLDOWN = 3;
 /** Weiter entfernte Gegner werden nicht animiert. */
 const ANIMATION_RANGE = 60;
 
@@ -105,6 +108,10 @@ export class Enemy {
     this.staggerTimer = 0;
     this.corpseTimer = 0;
     this.blockTimer = 0;
+    this.evadeTimer = 0;
+    this.evadeCooldown = 0;
+    this.evadeDir = { x: 0, z: 0 };
+    this.figure.root.position.y = 0;
     this.animSpeed = 0;
     this.aware = false;
     this.x = this.home.x;
@@ -129,14 +136,40 @@ export class Enemy {
   }
 
   /**
+   * Schräg nach hinten wegspringen, wenn die Art das kann.
+   * @param {{ x: number, z: number }} from Angreifer
+   * @param {() => number} [random]
+   * @returns {boolean}
+   */
+  tryEvade(from, random = Math.random) {
+    if (!this.alive || !this.config.evades || this.evadeCooldown > 0) return false;
+    if (this.state !== 'chase' || this.staggerTimer > 0) return false;
+    if (random() >= this.config.evades) return false;
+    const away = Math.atan2(this.x - from.x, this.z - from.z) + (random() < 0.5 ? -0.8 : 0.8);
+    this.evadeDir = { x: Math.sin(away), z: Math.cos(away) };
+    this.evadeTimer = EVADE_TIME;
+    this.evadeCooldown = EVADE_COOLDOWN;
+    return true;
+  }
+
+  /** Aus dem Tritt bringen, auch mitten im eigenen Angriff. @param {number} seconds */
+  stagger(seconds) {
+    if (!this.alive) return;
+    this.state = 'hurt';
+    this.stateTime = 0;
+    this.staggerTimer = seconds;
+  }
+
+  /**
    * @param {number} amount
    * @param {{ x: number, z: number }} from
    * @param {{ blockable?: boolean }} [opts]
-   * @returns {{ damage: number, blocked: boolean, killed: boolean }}
+   * @returns {{ damage: number, blocked: boolean, killed: boolean, evaded?: boolean }}
    */
   takeDamage(amount, from, opts = {}) {
     if (!this.alive) return { damage: 0, blocked: false, killed: false };
     this.aware = true;
+    if (this.evadeTimer > 0) return { damage: 0, blocked: false, killed: false, evaded: true };
     // Skelette wehren Schläge von vorn oft ab.
     if (this.config.blocks && opts.blockable !== false) {
       const toAttacker = { x: from.x - this.x, z: from.z - this.z };
@@ -201,6 +234,8 @@ export class Enemy {
     this.cooldown = Math.max(0, this.cooldown - dt);
     this.staggerTimer = Math.max(0, this.staggerTimer - dt);
     this.blockTimer = Math.max(0, this.blockTimer - dt);
+    this.evadeTimer = Math.max(0, this.evadeTimer - dt);
+    this.evadeCooldown = Math.max(0, this.evadeCooldown - dt);
     if (ctx.perceives && !ctx.playerDead) this.aware = true;
 
     const c = this.config;
@@ -215,7 +250,7 @@ export class Enemy {
       playerDead: ctx.playerDead,
       aware: this.aware,
       attackReady: this.cooldown <= 0,
-      hasToken: ctx.hasToken,
+      hasToken: ctx.hasToken && this.evadeTimer === 0,
       stateTime: this.stateTime,
       staggered: this.staggerTimer > 0,
       hpRatio: this.hpRatio,
@@ -262,7 +297,11 @@ export class Enemy {
 
     const prevX = this.x;
     const prevZ = this.z;
-    if (target && speed > 0) {
+    if (this.evadeTimer > 0) {
+      this.x += this.evadeDir.x * EVADE_SPEED * dt;
+      this.z += this.evadeDir.z * EVADE_SPEED * dt;
+      this.yaw = Math.atan2(toPlayer.x, toPlayer.z);
+    } else if (target && speed > 0) {
       const dx = target.x - this.x;
       const dz = target.z - this.z;
       const d = Math.hypot(dx, dz);
@@ -320,6 +359,7 @@ export class Enemy {
       if (ctx.releaseToken) ctx.releaseToken(this.id);
     }
     this.corpseTimer += dt;
+    this.figure.root.position.y = 0;
     this.figure.setPose('dead');
     this.figure.update(dt);
     if (this.corpseTimer > CORPSE_TIME) this.group.visible = false;
@@ -337,13 +377,17 @@ export class Enemy {
     const c = this.config;
     // Geglättet, damit die Gangart an der Grenze nicht flackert.
     this.animSpeed += (speed - this.animSpeed) * (1 - Math.exp(-12 * dt));
+    f.root.position.y = Math.sin(Math.PI * (this.evadeTimer / EVADE_TIME)) * 0.3;
     if (this.state === 'attack') {
-      f.setPose(c.attackPose ?? 'attack', {
+      // Schwere Angreifer wechseln zwischen Hieb und Sprungschlag.
+      const pose = c.attackPose === 'smash' && this.attackId % 2 === 0 ? 'heavy' : c.attackPose;
+      f.setPose(pose ?? 'attack', {
         duration: c.attackDuration,
         hit: (c.hitStart + c.hitEnd) / 2,
         variant: this.attackId,
       });
-    } else if (this.state === 'hurt') f.setPose('hurt');
+    } else if (this.evadeTimer > 0) f.setPose('dodge');
+    else if (this.state === 'hurt') f.setPose('hurt');
     else if (this.blockTimer > 0) f.setPose('block');
     else f.setPose(gaitFor(this.animSpeed, c.scale));
     f.update(dt, this.animSpeed);

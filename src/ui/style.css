@@ -80,6 +80,28 @@ body {
   background: linear-gradient(#ffe27a, #d9a200);
 }
 
+.enemy-bar {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  width: 72px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #000;
+}
+
+.enemy-bar .bar {
+  height: 9px;
+  margin: 2px 0 0;
+  border-width: 1px;
+}
+
+.enemy-bar.target {
+  width: 110px;
+  font-size: 13px;
+}
+
 #gold {
   font-size: 15px;
   font-weight: 600;
