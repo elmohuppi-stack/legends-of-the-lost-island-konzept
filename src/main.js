@@ -52,6 +52,8 @@ const BUY_MARKUP = 1.5;
 const SELL_RATE = 0.5;
 const SLOT_IDS = ['slot-1', 'slot-2', 'slot-3', 'auto'];
 const LOOK_KEYS = Object.keys(PALETTES);
+/** Ladeanforderung für einen frischen Spielbeginn. */
+const NEW_GAME = 'new';
 const STAGES_READY = ['ready', 'cleared', 'deed'];
 const SKILL_NAMES = { oneHanded: 'Einhand', bow: 'Bogen', block: 'Blocken', sneak: 'Schleichen' };
 const SLOT_LABELS = {
@@ -67,18 +69,14 @@ const SLOT_LABELS = {
  * Einstiegspunkt. Phase 2: Dorf mit Dialogen, Handel, Quests, Inventar,
  * Fertigkeiten, Gegner-Arten, Pfeile und Speichern in IndexedDB.
  */
-/** Startfrage, wenn es Spielstände gibt und keine Ladeanforderung nach einem Neuladen anliegt. */
-async function chooseStartSlot(ui) {
+/** Der jüngste Spielstand, falls es einen gibt. */
+async function latestSlot() {
   const found = [];
   for (const id of SLOT_IDS) {
     const data = await readSave(id).catch(() => undefined);
     if (data?.savedAt) found.push({ id, savedAt: data.savedAt });
   }
-  const latest = latestSave(found);
-  if (!latest) return null;
-  const label = latest.id === 'auto' ? 'Autospeicher' : `Speicherplatz ${latest.id.slice(-1)}`;
-  const choice = await ui.askStart({ label, savedAt: latest.savedAt });
-  return choice === 'continue' ? latest.id : null;
+  return latestSave(found)?.id ?? null;
 }
 
 async function boot() {
@@ -93,7 +91,11 @@ async function boot() {
     quests: questData,
     onQuestEvent: (e) => questEvents.push(e),
   });
-  const pendingSlot = takePendingLoad() ?? (await chooseStartSlot(ui));
+  // Nach „Laden“ oder „Neu beginnen“ geht es direkt ins Spiel. Sonst wird der jüngste
+  // Stand geladen und das Menü liegt als Startbildschirm darüber.
+  const request = takePendingLoad();
+  const showStartMenu = request === null;
+  const pendingSlot = request === NEW_GAME ? null : (request ?? (await latestSlot()));
   let savedPlayer = null;
   let savedElapsed = null;
   let loadFailed = false;
@@ -606,6 +608,11 @@ async function boot() {
         requestLoadAfterReload(data.slot);
         location.reload();
         break;
+      case 'new':
+        if (!window.confirm('Neu beginnen? Nicht gespeicherter Fortschritt geht verloren.')) break;
+        requestLoadAfterReload(NEW_GAME);
+        location.reload();
+        break;
       case 'look':
         state.appearance = cycleLook(state.appearance, data.key, Number(data.step));
         syncLoadout();
@@ -923,6 +930,7 @@ async function boot() {
   });
 
   game.start();
+  if (showStartMenu) openTab('pause');
   window.__game = game; // für Konsole und Tests
   window.__level = level;
   window.__area = () => area;
