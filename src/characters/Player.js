@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ToyFigure } from './ToyFigure.js';
+import { Figure } from './Figure.js';
 import { Stats } from './Stats.js';
 import { Outfit } from './Outfit.js';
 import { pushOutOfCircles } from '../combat/Geometry.js';
@@ -8,8 +8,6 @@ import { HALF_SIZE } from '../world/Terrain.js';
 export const PLAYER_RADIUS = 0.35;
 const WALK_SPEED = 4.2;
 const SNEAK_SPEED = 2.1;
-/** Laufanimation läuft mit dieser Geschwindigkeit (Gehen als Basis). */
-const RUN_ANIM_SPEED = 7 / 4.2;
 const SPRINT_SPEED = 7;
 const ROLL_SPEED = 7.5;
 const ROLL_TIME = 0.55;
@@ -26,6 +24,8 @@ const HEAVY_COST = 26;
 const HOLD_FOR_HEAVY = 0.28;
 const COMBO_WINDOW = 0.9;
 const DRAW_TIME = 0.8;
+/** Nachschwingen des Bogens nach dem Schuss (nur Animation). */
+const RELEASE_TIME = 0.35;
 export const ARROW_SPEED = 26;
 export const ARROW_LOFT = 4;
 export const LIGHT_DURATION = 0.45;
@@ -66,10 +66,7 @@ export class Player {
     this.bus = bus;
     this.stats = new Stats({ maxHp: 100, maxStamina: 100 });
 
-    this.figure = new ToyFigure(
-      colors ?? { skin: '#f2c49b', tunic: '#2f6fb3', pants: '#3b3a4a', hair: '#6b3f1d' },
-      { scale: 1 },
-    );
+    this.figure = new Figure({ model: 'Ranger', colors: { accent: '#e3d3ae', ...colors } });
     this.outfit = new Outfit(this.figure);
 
     this.group = new THREE.Group();
@@ -88,8 +85,11 @@ export class Player {
     this.comboTimer = 0;
     this.rollDir = { x: 0, z: 0 };
     this.moving = false;
+    /** Tatsächliche Geschwindigkeit am Boden, steuert das Schritttempo. */
+    this.groundSpeed = 0;
     this.holdTime = 0;
     this.drawTime = 0;
+    this.releaseTimer = 0;
     this.sneaking = false;
     this.noisy = false;
     /** Zählt jeden Schlag hoch, damit Treffer pro Schlag nur einmal zählen. */
@@ -162,6 +162,7 @@ export class Player {
     this.stateTime += dt;
     this.comboTimer = Math.max(0, this.comboTimer - dt);
     this.hurtCooldown = Math.max(0, this.hurtCooldown - dt);
+    this.releaseTimer = Math.max(0, this.releaseTimer - dt);
     if (this.comboTimer === 0) this.combo = 0;
 
     const input = this.input;
@@ -305,11 +306,12 @@ export class Player {
       this.x = prevX;
       this.z = prevZ;
     }
+    this.groundSpeed = Math.hypot(this.x - prevX, this.z - prevZ) / dt;
 
-    // Blickrichtung: folgt der Bewegung, außer im Angriff und beim Spannen.
-    if (this.moving && !this.isBusy && this.state !== 'block') {
-      this.yaw = lerpAngle(this.yaw, Math.atan2(mx, mz), 1 - Math.exp(-16 * dt));
-    } else if (this.state === 'block') {
+    // Blickrichtung: folgt der Bewegung, beim Spannen des Bogens der Kamera.
+    if (this.state === 'draw') {
+      this.yaw = lerpAngle(this.yaw, Math.atan2(fx, fz), 1 - Math.exp(-16 * dt));
+    } else if (this.moving && !this.isBusy) {
       this.yaw = lerpAngle(this.yaw, Math.atan2(mx, mz), 1 - Math.exp(-16 * dt));
     }
 
@@ -353,6 +355,7 @@ export class Player {
       this.drawTime = 0;
       this.#setState('idle');
       if (power >= 0.2) {
+        this.releaseTimer = RELEASE_TIME;
         this.bus.emit('player:shoot', { power });
       }
     }
@@ -380,9 +383,14 @@ export class Player {
     this.swingId += 1;
     this.#setState(kind);
     this.stateTime = 0;
-    this.figure.setPose(kind, {
+    const heavy = kind === 'heavy';
+    const [hitStart, hitEnd] = heavy ? HEAVY_HIT : LIGHT_HIT;
+    const light = this.loadout.melee === 'fist' ? 'punch' : 'attack';
+    this.figure.setPose(heavy ? 'heavy' : light, {
       restart: true,
-      duration: kind === 'heavy' ? HEAVY_DURATION : this.#attackDuration(),
+      duration: heavy ? HEAVY_DURATION : this.#attackDuration(),
+      hit: (hitStart + hitEnd) / 2,
+      variant: this.combo - 1,
     });
     this.bus.emit('player:swing', { heavy: kind === 'heavy', combo: this.combo });
   }
@@ -499,7 +507,6 @@ export class Player {
     this.comboTimer = 0;
     this.holdTime = 0;
     this.drawTime = 0;
-    this.figure.root.rotation.x = 0;
     this.#setState('idle');
     this.stateTime = 0;
     this.#placeGroup();
@@ -507,22 +514,28 @@ export class Player {
 
   #applyPose(dt) {
     const f = this.figure;
-    const poses = {
-      attack: 'attack',
-      heavy: 'heavy',
-      roll: 'roll',
-      hurt: 'hurt',
-      block: 'block',
-      jump: 'jump',
-      fall: 'fall',
-      run: 'run',
-      draw: 'block',
-    };
-    const pose = poses[this.state] ?? 'idle';
-    if (pose === 'attack') f.setPose('attack', { duration: this.#attackDuration() });
-    else if (pose === 'heavy') f.setPose('heavy', { duration: HEAVY_DURATION });
-    else f.setPose(pose);
-    f.update(dt, this.state === 'run' ? RUN_ANIM_SPEED : 1);
+    switch (this.state) {
+      case 'attack':
+      case 'heavy':
+        // Die Pose hat #startAttack gesetzt.
+        break;
+      case 'roll':
+        f.setPose('roll', { duration: ROLL_TIME });
+        break;
+      case 'draw':
+        f.setPose('draw', { duration: DRAW_TIME });
+        break;
+      case 'run':
+        f.setPose(this.sneaking ? 'sneak' : this.groundSpeed > WALK_SPEED + 0.5 ? 'sprint' : 'run');
+        break;
+      case 'idle':
+        if (this.releaseTimer > 0) f.setPose('release');
+        else f.setPose(this.sneaking ? 'sneak' : 'idle');
+        break;
+      default:
+        f.setPose(this.state);
+    }
+    f.update(dt, this.groundSpeed);
   }
 
   #placeGroup() {

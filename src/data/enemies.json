@@ -14,12 +14,22 @@
     "hearing": 6,
     "scale": 0.85,
     "ears": true,
-    "weapon": "club",
-    "colors": { "skin": "#7bbf4a", "tunic": "#6b4a2b", "pants": "#3d2c1d", "hair": "#2a2a1a" },
+    "weapon": "dagger",
+    "colors": {
+      "skin": "#7bbf4a",
+      "tunic": "#6b4a2b",
+      "pants": "#3d2c1d",
+      "hair": "#2a2a1a",
+      "accent": "#5a4a2a"
+    },
     "flees": true,
     "alarm": true,
     "loot": "goblin",
-    "xp": 10
+    "xp": 10,
+    "figure": {
+      "model": "Rogue_Hooded",
+      "hide": ["Cape", "Mask"]
+    }
   },
   "skelett": {
     "name": "Skelettkrieger",
@@ -35,12 +45,19 @@
     "sight": 10,
     "hearing": 7,
     "scale": 1.0,
-    "ears": false,
-    "weapon": "sword",
-    "colors": { "skin": "#e6e0c8", "tunic": "#5b5f66", "pants": "#4a4d52", "hair": "#e6e0c8" },
+    "weapon": "Skeleton_Blade",
     "blocks": 0.5,
     "loot": "skelett",
-    "xp": 16
+    "xp": 16,
+    "figure": {
+      "model": "Skeleton_Warrior",
+      "clips": {
+        "idle": "Skeletons_Idle",
+        "walk": "Skeletons_Walking",
+        "dead": "Skeletons_Death"
+      }
+    },
+    "shield": "Skeleton_Shield_Small_A"
   },
   "troll": {
     "name": "Troll",
@@ -57,10 +74,20 @@
     "hearing": 9,
     "scale": 1.5,
     "ears": true,
-    "weapon": "maul",
-    "colors": { "skin": "#6f8f5a", "tunic": "#4a3a2a", "pants": "#3a2d20", "hair": "#2a2a22" },
+    "weapon": "axe_2handed",
+    "colors": {
+      "skin": "#6f8f5a",
+      "tunic": "#4a3a2a",
+      "pants": "#3a2d20",
+      "hair": "#2a2a22"
+    },
     "telegraph": true,
     "loot": "troll",
-    "xp": 40
+    "xp": 40,
+    "figure": {
+      "model": "Barbarian",
+      "hide": ["BearHat"]
+    },
+    "attackPose": "smash"
   }
 }

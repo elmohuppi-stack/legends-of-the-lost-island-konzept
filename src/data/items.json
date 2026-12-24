@@ -55,7 +55,8 @@
     "value": 25,
     "rarity": "common",
     "color": "#7a4f2a",
-    "description": "Bequem und robust."
+    "description": "Bequem und robust.",
+    "model": "Rogue"
   },
   "kettenhemd": {
     "name": "Kettenhemd",
@@ -65,7 +66,8 @@
     "value": 90,
     "rarity": "uncommon",
     "color": "#9aa3ad",
-    "description": "Schwer, aber es hält einiges aus."
+    "description": "Schwer, aber es hält einiges aus.",
+    "model": "Knight"
   },
   "holzschild": {
     "name": "Holzschild",
@@ -75,7 +77,8 @@
     "value": 20,
     "rarity": "common",
     "color": "#8a5a2b",
-    "description": "Rund, mit Eisenbuckel."
+    "description": "Rund, mit Eisenbuckel.",
+    "model": "shield_round"
   },
   "wappenschild": {
     "name": "Wappenschild",
@@ -85,7 +88,8 @@
     "value": 70,
     "rarity": "rare",
     "color": "#2f5fa8",
-    "description": "Ein Schild mit dem Zeichen des Dorfes."
+    "description": "Ein Schild mit dem Zeichen des Dorfes.",
+    "model": "shield_badge_color"
   },
   "lederkappe": {
     "name": "Lederkappe",
@@ -95,7 +99,8 @@
     "value": 15,
     "rarity": "common",
     "color": "#5a3b22",
-    "description": "Schützt den Kopf vor Ästen."
+    "description": "Schützt den Kopf vor Ästen.",
+    "model": "Barbarian"
   },
   "eisenhelm": {
     "name": "Eisenhelm",
@@ -105,7 +110,8 @@
     "value": 55,
     "rarity": "uncommon",
     "color": "#b5bcc6",
-    "description": "Kalt und laut, aber sicher."
+    "description": "Kalt und laut, aber sicher.",
+    "model": "Knight"
   },
   "umhang_des_waldes": {
     "name": "Umhang des Waldes",
@@ -115,7 +121,8 @@
     "value": 45,
     "rarity": "uncommon",
     "color": "#2f6b3a",
-    "description": "Grün gefärbt, riecht nach Moos."
+    "description": "Grün gefärbt, riecht nach Moos.",
+    "model": "Ranger"
   },
   "heiltrank": {
     "name": "Heiltrank",

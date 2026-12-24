@@ -285,7 +285,7 @@ src/
 ├── characters/
 │   ├── Player.js
 │   ├── CharacterModel.js   # Modulare Figur aus Teilen
-│   ├── Equipment.js        # Slots → Sockets
+│   ├── Outfit.js           # Slots → Sockets und Figurenteile
 │   ├── AnimationController.js
 │   └── Stats.js            # Leben, Ausdauer, Magie
 │
