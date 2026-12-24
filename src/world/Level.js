@@ -12,13 +12,12 @@ import { Chest } from './Chest.js';
 import { Crates } from './Crates.js';
 import { Npc } from './Npc.js';
 import { buildVillage } from './Village.js';
+import { buildEntrance } from '../dungeons/Entrances.js';
 import { Enemy } from '../combat/Enemy.js';
-import { AttackTokens } from '../combat/AttackTokens.js';
-import { perceives } from '../combat/Perception.js';
+import { EnemyGroup } from '../combat/EnemyGroup.js';
 
 /** Startpunkt des Spielers (ebene Zone östlich vom Dorf). */
 export const SPAWN = { x: 0, z: 0 };
-const ALARM_RANGE = 14;
 
 /**
  * Welt von Phase 2: Gelände, Dorf, Dorfbewohner, Truhen, Erzbrocken, Pilze, Gegner.
@@ -33,16 +32,19 @@ export class Level {
    * @param {Record<string, any>} deps.world Inhalt von world.json
    * @param {Record<string, any>} deps.enemyData Inhalt von enemies.json
    * @param {import('../gameplay/GameState.js').GameState} deps.state
+   * @param {Record<string, any>[]} [deps.dungeons] Einträge aus dungeons.json
    */
-  constructor({ scene, physics, world, enemyData, state }) {
-    this.scene = scene;
+  constructor({ scene, physics, world, enemyData, state, dungeons = [] }) {
+    /** Alles Sichtbare der Insel; in einem Dungeon wird die Gruppe ausgeblendet. */
+    this.root = new THREE.Group();
+    scene.add(this.root);
     this.groundAt = heightAt;
     this.world = world;
     this.state = state;
     this.enemyData = enemyData;
 
-    scene.add(createTerrainMesh(200));
-    scene.add(createWaterMesh());
+    this.root.add(createTerrainMesh(200));
+    this.root.add(createWaterMesh());
     this.isWater = isWaterAt;
 
     const camp = world.camp;
@@ -51,34 +53,38 @@ export class Level {
       { x: VILLAGE_CENTER.x, z: VILLAGE_CENTER.z, radius: 16 },
       { x: HARBOR_CENTER.x, z: HARBOR_CENTER.z, radius: 16 },
       { x: camp.x, z: camp.z, radius: 10 },
+      ...dungeons.map((d) => ({ x: d.entrance.x, z: d.entrance.z, radius: 6 })),
       ...world.chests.map((c) => ({ x: c.x, z: c.z, radius: 3 })),
       ...world.pickups.map((p) => ({ x: p.x, z: p.z, radius: 2 })),
     ];
     const props = createProps({ seed: 7, keepClear });
-    scene.add(props.group);
+    this.root.add(props.group);
     this.colliders = [...props.colliders];
 
-    const village = buildVillage(scene, VILLAGE_CENTER, heightAt);
+    const village = buildVillage(this.root, VILLAGE_CENTER, heightAt);
     this.colliders.push(...village.colliders);
-    const harbor = buildVillage(scene, HARBOR_CENTER, heightAt);
+    const harbor = buildVillage(this.root, HARBOR_CENTER, heightAt);
     this.colliders.push(...harbor.colliders);
 
     // Unsichtbarer Boden für Rapier.
     physics.addBox(0, -0.5, 0, 60, 0.5, 60, false);
 
-    this.npcs = world.npcs.map((n) => new Npc({ ...n, scene, groundAt: heightAt }));
+    this.npcs = world.npcs.map((n) => new Npc({ ...n, scene: this.root, groundAt: heightAt }));
 
     this.chests = world.chests.map((c) =>
-      Object.assign(new Chest({ scene, x: c.x, z: c.z, y: heightAt(c.x, c.z), yaw: c.yaw }), {
-        id: c.id,
-        lootId: c.loot,
-      }),
+      Object.assign(
+        new Chest({ scene: this.root, x: c.x, z: c.z, y: heightAt(c.x, c.z), yaw: c.yaw }),
+        {
+          id: c.id,
+          lootId: c.loot,
+        },
+      ),
     );
 
-    this.pickups = world.pickups.map((p) => this.#createPickup(p, scene));
+    this.pickups = world.pickups.map((p) => this.#createPickup(p, this.root));
 
     this.crates = new Crates({
-      scene,
+      scene: this.root,
       physics,
       positions: [
         { x: -3, z: 3 },
@@ -88,7 +94,6 @@ export class Level {
       groundAt: heightAt,
     });
 
-    this.tokens = new AttackTokens(2);
     /** @type {Enemy[]} */
     this.enemies = world.enemies.map(
       (e) =>
@@ -96,14 +101,24 @@ export class Level {
           id: e.id,
           type: e.type,
           config: enemyData[e.type],
-          scene,
+          scene: this.root,
           home: { x: e.x, z: e.z },
           groundAt: heightAt,
           colliders: this.colliders,
           isWater: isWaterAt,
-          onFlee: (enemy) => this.alarm(enemy),
+          onFlee: (enemy) => this.group.alarm(enemy),
         }),
     );
+
+    this.group = new EnemyGroup(this.enemies);
+
+    // Eingänge zu den Dungeons.
+    this.entrances = dungeons.map((d) => {
+      const built = buildEntrance(d.entrance, heightAt);
+      this.root.add(built.group);
+      this.colliders.push(...built.colliders);
+      return { id: d.id, label: d.enterLabel, ...built.door };
+    });
 
     this.spawn = { x: SPAWN.x, z: SPAWN.z, groundY: heightAt(SPAWN.x, SPAWN.z) };
     this.restoreWorld();
@@ -128,10 +143,18 @@ export class Level {
 
   /**
    * Alle Dinge, mit denen der Spieler per E etwas tun kann.
-   * @returns {{ kind: 'npc'|'chest'|'pickup', id: string, x: number, z: number, reach: number, ref: any }[]}
+   * @returns {{ kind: 'entrance'|'npc'|'chest'|'pickup', id: string, x: number, z: number, reach: number, ref: any }[]}
    */
   interactables() {
     return [
+      ...this.entrances.map((e) => ({
+        kind: 'entrance',
+        id: e.id,
+        x: e.x,
+        z: e.z,
+        reach: 2.6,
+        ref: e,
+      })),
       ...this.npcs.map((n) => ({ kind: 'npc', id: n.id, x: n.x, z: n.z, reach: 2.6, ref: n })),
       ...this.chests.map((c) => ({ kind: 'chest', id: c.id, x: c.x, z: c.z, reach: 2.2, ref: c })),
       ...this.pickups
@@ -143,79 +166,15 @@ export class Level {
   /**
    * Gegner wahrnehmen lassen, Angriffe takten und sie ticken lassen.
    * @param {number} dt
-   * @param {object} ctx
-   * @param {{ x: number, z: number }} ctx.player
-   * @param {boolean} ctx.playerDead
-   * @param {{ sneaking: boolean, noisy: boolean }} ctx.stealth
-   * @param {number} ctx.sneakMult
+   * @param {Parameters<EnemyGroup['update']>[1]} ctx
    */
   updateEnemies(dt, ctx) {
-    for (const enemy of this.enemies) {
-      if (!enemy.alive) {
-        enemy.update(dt, {
-          player: ctx.player,
-          playerDead: ctx.playerDead,
-          perceives: false,
-          hasToken: false,
-          releaseToken: (id) => this.tokens.release(id),
-        });
-        continue;
-      }
-      const dist = Math.hypot(ctx.player.x - enemy.x, ctx.player.z - enemy.z);
-      const seen = !ctx.playerDead && perceives(enemy.config, dist, ctx.stealth, ctx.sneakMult);
-      const wantsToken = seen && dist < enemy.config.range + 2;
-      const hasToken = wantsToken ? this.tokens.request(enemy.id) : false;
-      enemy.update(dt, {
-        player: ctx.player,
-        playerDead: ctx.playerDead,
-        perceives: seen,
-        hasToken,
-        releaseToken: (id) => this.tokens.release(id),
-      });
-    }
-    this.#separateEnemies();
-  }
-
-  /** Gegner schieben sich gegenseitig auseinander, damit sie nicht ineinander stehen. */
-  #separateEnemies() {
-    const MIN_GAP = 0.7;
-    const live = this.enemies.filter((e) => e.alive && e.group.visible);
-    for (let i = 0; i < live.length; i++) {
-      for (let j = i + 1; j < live.length; j++) {
-        const a = live[i];
-        const b = live[j];
-        let dx = b.x - a.x;
-        let dz = b.z - a.z;
-        let d = Math.hypot(dx, dz);
-        if (d === 0) {
-          dx = 0.01;
-          dz = 0;
-          d = 0.01;
-        }
-        if (d >= MIN_GAP) continue;
-        const push = (MIN_GAP - d) / 2;
-        a.x -= (dx / d) * push;
-        a.z -= (dz / d) * push;
-        b.x += (dx / d) * push;
-        b.z += (dz / d) * push;
-      }
-    }
-  }
-
-  /** Gegner im Umkreis eines fliehenden Gegners alarmieren. @param {Enemy} source */
-  alarm(source) {
-    for (const other of this.enemies) {
-      if (other === source || !other.alive) continue;
-      if (Math.hypot(other.x - source.x, other.z - source.z) < ALARM_RANGE) other.alarm();
-    }
+    this.group.update(dt, ctx);
   }
 
   /** Nach dem Tod des Spielers: lebende Gegner kehren zurück, besiegte bleiben besiegt. */
   onPlayerRespawn() {
-    for (const enemy of this.enemies) {
-      if (enemy.alive) enemy.reset();
-    }
-    this.tokens.clear();
+    this.group.reset();
     this.crates.reset();
   }
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Figure } from './Figure.js';
 import { Stats } from './Stats.js';
 import { Outfit } from './Outfit.js';
-import { pushOutOfCircles } from '../combat/Geometry.js';
+import { pushOutOfColliders } from '../combat/Geometry.js';
 import { HALF_SIZE } from '../world/Terrain.js';
 
 export const PLAYER_RADIUS = 0.35;
@@ -50,6 +50,7 @@ const MAX_ARMOR_REDUCTION = 0.4;
  * @property {{ x: number, z: number, r: number }[]} colliders
  * @property {(x: number, z: number) => number} groundAt
  * @property {(x: number, z: number) => boolean} [isWater] Wasser ist unbegehbar.
+ * @property {{ x: number, z: number, aware?: boolean } | null} [target] Aktueller Gegner
  */
 
 /**
@@ -302,7 +303,7 @@ export class Player {
     this.x = THREE.MathUtils.clamp(this.x, -lim, lim);
     this.z = THREE.MathUtils.clamp(this.z, -lim, lim);
     const p = { x: this.x, z: this.z };
-    pushOutOfCircles(p, PLAYER_RADIUS, ctx.colliders);
+    pushOutOfColliders(p, PLAYER_RADIUS, ctx.colliders);
     this.x = p.x;
     this.z = p.z;
     // Ins Wasser zu gehen ist nicht möglich: der Schritt wird zurückgenommen.
@@ -312,8 +313,13 @@ export class Player {
     }
     this.groundSpeed = Math.hypot(this.x - prevX, this.z - prevZ) / dt;
 
-    // Blickrichtung: folgt der Bewegung, beim Spannen des Bogens der Kamera.
-    if (this.state === 'draw') {
+    // Blickrichtung: beim Kämpfen auf den aktuellen Gegner, sonst der Bewegung nach,
+    // beim Spannen des Bogens ohne Ziel der Kamera nach.
+    const target = ctx.target;
+    if (target && this.#facesTarget(target)) {
+      const goal = Math.atan2(target.x - this.x, target.z - this.z);
+      this.yaw = lerpAngle(this.yaw, goal, 1 - Math.exp(-24 * dt));
+    } else if (this.state === 'draw') {
       this.yaw = lerpAngle(this.yaw, Math.atan2(fx, fz), 1 - Math.exp(-16 * dt));
     } else if (this.moving && !this.isBusy) {
       this.yaw = lerpAngle(this.yaw, Math.atan2(mx, mz), 1 - Math.exp(-16 * dt));
@@ -343,6 +349,15 @@ export class Player {
     this.stats.update(dt);
     this.#applyPose(dt);
     this.#placeGroup();
+  }
+
+  /**
+   * Beim Schlagen, Blocken und Zielen immer; im Stehen erst, wenn der Gegner einen bemerkt hat,
+   * damit man sich weiter anschleichen und umsehen kann.
+   */
+  #facesTarget(target) {
+    if (['attack', 'heavy', 'block', 'draw'].includes(this.state)) return true;
+    return this.state === 'idle' && !this.moving && Boolean(target.aware) && !this.loadout.ranged;
   }
 
   /** Bogen: halten spannt, loslassen schießt. */
@@ -459,15 +474,16 @@ export class Player {
    * Schaden annehmen: zuerst Rüstung, dann Block (wenn der Spieler dem Angreifer zugewandt ist).
    * @param {number} amount
    * @param {{ x: number, z: number }} from
+   * @param {{ blockable?: boolean }} [opts] Fallen lassen sich nicht blocken
    * @returns {{ hit: boolean, blocked: boolean, damage: number }}
    */
-  takeDamage(amount, from) {
+  takeDamage(amount, from, { blockable = true } = {}) {
     if (this.stats.isDead || this.invulnerable) return { hit: false, blocked: false, damage: 0 };
 
     const armorRed = Math.min(MAX_ARMOR_REDUCTION, this.loadout.armor * ARMOR_PER_POINT);
     let dmg = amount * (1 - armorRed);
     let blocked = false;
-    if (this.state === 'block') {
+    if (blockable && this.state === 'block') {
       const toAttacker = { x: from.x - this.x, z: from.z - this.z };
       const len = Math.hypot(toAttacker.x, toAttacker.z) || 1;
       const f = this.facing;
@@ -491,6 +507,23 @@ export class Player {
       this.bus.emit('player:died');
     }
     return { hit: true, blocked, damage: done };
+  }
+
+  /**
+   * An einen anderen Ort setzen (Dungeon betreten oder verlassen). Werte bleiben erhalten.
+   * @param {{ x: number, z: number, groundY: number, yaw?: number }} to
+   */
+  teleport({ x, z, groundY, yaw = 0 }) {
+    this.x = x;
+    this.z = z;
+    this.y = groundY;
+    this.vy = 0;
+    this.yaw = yaw;
+    this.onGround = true;
+    this.holdTime = 0;
+    this.drawTime = 0;
+    this.#setState('idle');
+    this.#placeGroup();
   }
 
   /**

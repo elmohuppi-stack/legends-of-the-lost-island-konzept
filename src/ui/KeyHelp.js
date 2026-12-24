@@ -18,6 +18,7 @@ export const KEY_SECTIONS = [
     title: 'Kampf',
     rows: [
       ['1 / 2', 'Nahkampf / Bogen'],
+      ['Kamera', 'wählt den Gegner (Ring), die Figur richtet sich selbst aus'],
       ['F / Linksklick', 'leichter Angriff, der dritte in Folge trifft härter'],
       ['F / Links halten', 'und loslassen: schwerer Angriff'],
       ['F / Links (Bogen)', 'halten spannt, loslassen schießt (braucht Pfeile)'],
@@ -28,7 +29,7 @@ export const KEY_SECTIONS = [
   {
     title: 'Welt',
     rows: [
-      ['E', 'sprechen, Truhe öffnen, aufnehmen'],
+      ['E', 'sprechen, öffnen, aufnehmen, Hebel, Dungeon betreten'],
       ['1 – 9', 'im Gespräch antworten'],
     ],
   },

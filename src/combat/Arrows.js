@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { insideCollider } from './Geometry.js';
 
-const GRAVITY = 9;
+export const ARROW_GRAVITY = 9;
 const LIFE = 4;
 const MAX_ARROWS = 40;
 const HIT_RADIUS = 0.45;
@@ -65,14 +66,14 @@ export class Arrows {
    * @param {object} ctx
    * @param {() => { x: number, y: number, z: number, alive: boolean, id: string }[]} ctx.targets
    * @param {(x: number, z: number) => number} ctx.groundAt
-   * @param {{ x: number, z: number, r: number }[]} ctx.colliders
+   * @param {import('./Geometry.js').Collider[]} ctx.colliders
    * @param {(target: any, damage: number) => void} ctx.onHit Treffer auf einen Gegner
    */
   update(dt, ctx) {
     for (const a of this.pool) {
       if (!a.active) continue;
       a.life += dt;
-      a.vel.y -= GRAVITY * dt;
+      a.vel.y -= ARROW_GRAVITY * dt;
       a.mesh.position.addScaledVector(a.vel, dt);
       a.mesh.lookAt(
         a.mesh.position.x + a.vel.x,
@@ -84,7 +85,7 @@ export class Arrows {
       let done = a.life > LIFE || p.y < ctx.groundAt(p.x, p.z);
       if (!done) {
         for (const c of ctx.colliders) {
-          if (Math.hypot(p.x - c.x, p.z - c.z) < c.r) {
+          if (insideCollider(c, p.x, p.z)) {
             done = true;
             break;
           }

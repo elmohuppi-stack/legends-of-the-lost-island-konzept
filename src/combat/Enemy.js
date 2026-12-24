@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Figure } from '../characters/Figure.js';
 import { createProp } from '../characters/CharacterModels.js';
 import { gaitFor } from '../characters/ClipTiming.js';
-import { pushOutOfCircles } from './Geometry.js';
+import { pushOutOfColliders } from './Geometry.js';
 import { decideNext } from './EnemyAI.js';
 
 const WANDER_SPEED = 0.8;
@@ -279,7 +279,7 @@ export class Enemy {
     }
 
     const p = { x: this.x, z: this.z };
-    pushOutOfCircles(p, c.scale * 0.35, this.colliders);
+    pushOutOfColliders(p, c.scale * 0.35, this.colliders);
     this.x = p.x;
     this.z = p.z;
     // Gegner laufen nicht ins Wasser: der Schritt wird zurückgenommen.

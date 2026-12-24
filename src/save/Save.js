@@ -9,13 +9,20 @@ export const SAVE_FORMAT = 1;
  * @param {{ x: number, z: number, yaw: number, stats: { hp: number } }} player
  * @param {number} [now=Date.now()]
  * @param {number | null} [timeElapsed=null] Spielzeit in Sekunden (DayCycle.elapsed).
+ * @param {string | null} [area=null] ID des Dungeons, in dem die Figur steht; null = Insel.
  */
-export function buildSave(state, player, now = Date.now(), timeElapsed = null) {
+export function buildSave(state, player, now = Date.now(), timeElapsed = null, area = null) {
   return {
     format: SAVE_FORMAT,
     savedAt: now,
     state: state.toJSON(),
-    player: { x: player.x, z: player.z, yaw: player.yaw, hp: player.stats.hp },
+    player: {
+      x: player.x,
+      z: player.z,
+      yaw: player.yaw,
+      hp: player.stats.hp,
+      ...(area === null ? {} : { area }),
+    },
     // Ältere Stände ohne „time“ bleiben gültig, siehe savedTime().
     ...(timeElapsed === null ? {} : { time: { elapsed: timeElapsed } }),
   };
@@ -34,7 +41,7 @@ export function savedTime(data) {
  * Spielzustand aus einem Speicherstand wiederherstellen.
  * @param {any} data
  * @param {{ restore: (d: object) => void }} state GameState
- * @returns {{ x: number, z: number, yaw: number, hp: number }} gespeicherte Figur
+ * @returns {{ x: number, z: number, yaw: number, hp: number, area?: string }} gespeicherte Figur
  */
 export function applySave(data, state) {
   if (!data || data.format !== SAVE_FORMAT) throw new Error('Unbekanntes Speicherformat');

@@ -24,15 +24,25 @@ export function isInArc(origin, facing, target, range, arcDegrees) {
 }
 
 /**
- * Schiebt einen Punkt aus allen Kreis-Kollidern heraus.
+ * @typedef {{ x: number, z: number, r: number }} Circle
+ * @typedef {{ x: number, z: number, hw: number, hd: number }} Box Achsenparallel, halbe Maße
+ * @typedef {Circle | Box} Collider
+ */
+
+/**
+ * Schiebt einen Punkt aus allen Kollidern (Kreise und Quader) heraus.
  * @param {{ x: number, z: number }} p wird verändert
  * @param {number} radius Radius des Körpers
- * @param {{ x: number, z: number, r: number }[]} circles
+ * @param {Collider[]} colliders
  * @returns {boolean} true, wenn etwas verschoben wurde
  */
-export function pushOutOfCircles(p, radius, circles) {
+export function pushOutOfColliders(p, radius, colliders) {
   let moved = false;
-  for (const c of circles) {
+  for (const c of colliders) {
+    if ('hw' in c) {
+      moved = pushOutOfBox(p, radius, c) || moved;
+      continue;
+    }
     const dx = p.x - c.x;
     const dz = p.z - c.z;
     const min = c.r + radius;
@@ -48,4 +58,66 @@ export function pushOutOfCircles(p, radius, circles) {
     moved = true;
   }
   return moved;
+}
+
+/** @param {{ x: number, z: number }} p @param {number} radius @param {Box} box */
+function pushOutOfBox(p, radius, box) {
+  const dx = p.x - box.x;
+  const dz = p.z - box.z;
+  const overX = box.hw - Math.abs(dx);
+  const overZ = box.hd - Math.abs(dz);
+  if (overX > 0 && overZ > 0) {
+    // Mitte liegt im Quader: über die nächste Seite hinaus.
+    if (overX < overZ) p.x = box.x + (dx < 0 ? -1 : 1) * (box.hw + radius);
+    else p.z = box.z + (dz < 0 ? -1 : 1) * (box.hd + radius);
+    return true;
+  }
+  const nx = box.x + Math.min(box.hw, Math.max(-box.hw, dx));
+  const nz = box.z + Math.min(box.hd, Math.max(-box.hd, dz));
+  const d = Math.hypot(p.x - nx, p.z - nz);
+  if (d >= radius || d < 1e-9) return false;
+  p.x = nx + ((p.x - nx) / d) * radius;
+  p.z = nz + ((p.z - nz) / d) * radius;
+  return true;
+}
+
+/**
+ * Liegt der Punkt (mit Abstand `pad`) in einem Kollider?
+ * @param {Collider} c
+ * @param {number} x
+ * @param {number} z
+ * @param {number} [pad=0]
+ */
+export function insideCollider(c, x, z, pad = 0) {
+  if ('hw' in c) return Math.abs(x - c.x) < c.hw + pad && Math.abs(z - c.z) < c.hd + pad;
+  return Math.hypot(x - c.x, z - c.z) < c.r + pad;
+}
+
+/**
+ * Verstellt ein Quader (Wand, Tor) die gerade Linie zwischen zwei Punkten?
+ * @param {{ x: number, z: number }} a
+ * @param {{ x: number, z: number }} b
+ * @param {Collider[]} colliders Kreise werden nicht beachtet
+ */
+export function lineBlocked(a, b, colliders) {
+  for (const c of colliders) {
+    if (!('hw' in c)) continue;
+    let enter = 0;
+    let leave = 1;
+    for (const [from, delta, mid, half] of [
+      [a.x, b.x - a.x, c.x, c.hw],
+      [a.z, b.z - a.z, c.z, c.hd],
+    ]) {
+      if (Math.abs(delta) < 1e-9) {
+        if (Math.abs(from - mid) >= half) leave = -1;
+        continue;
+      }
+      const t1 = (mid - half - from) / delta;
+      const t2 = (mid + half - from) / delta;
+      enter = Math.max(enter, Math.min(t1, t2));
+      leave = Math.min(leave, Math.max(t1, t2));
+    }
+    if (enter < leave) return true;
+  }
+  return false;
 }
