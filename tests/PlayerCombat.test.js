@@ -107,4 +107,25 @@ describe('Kampf der Spielfigur', () => {
     expect(player.z).toBeLessThan(-0.5);
     expect(player.facing.z).toBeGreaterThan(0.9);
   });
+
+  it('steckt die Waffe mit R weg und zieht sie wieder', () => {
+    const { player, step, press, release } = setup();
+    const tap = () => {
+      press('KeyR');
+      step();
+      release('KeyR');
+    };
+    tap();
+    expect(player.stowed).toBe(true);
+    tap();
+    expect(player.stowed).toBe(false);
+  });
+
+  it('zieht die Waffe beim Angriff von selbst', () => {
+    const { player, click } = setup();
+    player.setStowed(true);
+    click();
+    expect(player.stowed).toBe(false);
+    expect(player.state).toBe('attack');
+  });
 });

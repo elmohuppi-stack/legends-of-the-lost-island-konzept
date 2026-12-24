@@ -729,6 +729,7 @@ async function boot() {
 
   const setRanged = (on) => {
     selectRanged = on;
+    player.setStowed(false);
     syncLoadout();
   };
 

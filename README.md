@@ -83,6 +83,7 @@ Das Skript erzeugt nur fehlende oder geänderte Zeilen und entfernt veraltete. E
 | Springen                       | Leertaste                                   |
 | Ausweichen                     | Leertaste, wenn ein Gegner nah ist          |
 | Nahkampf / Bogen wählen        | 1 / 2                                       |
+| Waffe wegstecken / ziehen      | R                                           |
 | Leichter / schwerer Angriff    | F oder linke Maustaste (tippen / halten)    |
 | Bogen spannen und schießen     | F oder linke Maustaste (halten / loslassen) |
 | Blocken (mit Schild)           | Q oder rechte Maustaste halten              |

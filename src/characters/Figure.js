@@ -7,7 +7,7 @@ import { clipTime } from './ClipTiming.js';
  * Animierte Figur aus fertigen Teilen an einem gemeinsamen Skelett. Der Rest des Spiels
  * setzt nur Posen (`setPose`), die Figur wählt den Clip und blendet weich über.
  *
- * Sockets für Ausrüstung: `handR`, `handL`, `head`.
+ * Sockets für Ausrüstung: `handR`, `handL`, `head`, `chest`.
  */
 
 /** Gestreckt sind die Modelle rund 2,1 Einheiten hoch, im Spiel sind Menschen etwa 1,8 m groß. */
@@ -89,6 +89,7 @@ export class Figure {
       if (o.isBone) this.bones.set(o.name, o);
     });
     this.head = this.bones.get('head');
+    this.chest = this.bones.get('chest');
     this.handR = this.bones.get('handslotr');
     this.handL = this.bones.get('handslotl');
 
