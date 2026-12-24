@@ -13,6 +13,10 @@
       "eisenhelm"
     ]
   },
+  "harbor_smith": {
+    "title": "Bjarnes Esse",
+    "items": ["eisenschwert", "wappenschild", "lederwams", "eisenhelm"]
+  },
   "merchant": {
     "title": "Hakons Waren",
     "items": ["jagdbogen", "pfeil", "heiltrank", "umhang_des_waldes", "holzschild"]

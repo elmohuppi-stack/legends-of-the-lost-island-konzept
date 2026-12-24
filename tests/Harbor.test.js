@@ -18,7 +18,12 @@ describe('Hafenstadt', () => {
     const harborNpcs = world.npcs.filter(
       (n) => Math.hypot(n.x - HARBOR_CENTER.x, n.z - HARBOR_CENTER.z) < HARBOR_RADIUS + 5,
     );
-    expect(harborNpcs.map((n) => n.id).sort()).toEqual(['harbor', 'harbor_guard', 'tavern']);
+    expect(harborNpcs.map((n) => n.id).sort()).toEqual([
+      'harbor',
+      'harbor_guard',
+      'harbor_smith',
+      'tavern',
+    ]);
   });
 });
 

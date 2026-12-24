@@ -306,6 +306,41 @@
       }
     }
   },
+  "harbor_smith": {
+    "start": "root",
+    "nodes": {
+      "root": {
+        "text": "Salzwasser frisst Stahl schneller als Goblins. Deshalb mache ich nur, was lange hält. Was brauchst du?",
+        "choices": [
+          {
+            "text": "Zeig mir deine Waren.",
+            "do": ["shop:harbor_smith"]
+          },
+          {
+            "text": "Was macht man hier so?",
+            "next": "tips"
+          },
+          {
+            "text": "Bis dann.",
+            "next": "end"
+          }
+        ]
+      },
+      "tips": {
+        "text": "Die Schiffe bringen Erz aus dem Norden, wenn die Goblins sie lassen. Ragnar weiß mehr darüber.",
+        "choices": [
+          {
+            "text": "Danke.",
+            "next": "end"
+          }
+        ]
+      },
+      "end": {
+        "text": "Nimm dich vor dem Wasser in Acht.",
+        "choices": []
+      }
+    }
+  },
   "tavern": {
     "start": "root",
     "nodes": {
