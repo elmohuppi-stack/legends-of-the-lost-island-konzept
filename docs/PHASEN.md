@@ -141,7 +141,7 @@ Zusätzlich per Konsole geprüft (Dev-Server, Zustand direkt über `window.__sta
 
 ### Inhalte
 
-- [ ] **Hafenstadt** mit Händlern, Schmied, Taverne, Wachen (Siedlung, Hafenmeister, Wirtin mit Heiltrank, Wache; Schmied fehlt, Taverne ist bisher nur der Händler-Dialog)
+- [ ] **Hafenstadt** mit Händlern, Schmied, Taverne, Wachen (Siedlung, Hafenmeister, Wirtin mit Heiltrank, Wache, Schmied Bjarne mit eigenem Laden „Bjarnes Esse“; Taverne ist bisher nur der Händler-Dialog)
 - [x] **2–3 Dungeons** (Höhle, Gruft, Turmruine): Fallen, Schlüssel, Schalter, Truhen, Mini-Boss (drei gebaut, mit Unverwundbarkeit durchgespielt; Schwierigkeit noch nicht von Hand geprüft)
 - [ ] Versteckte Schätze und Geheimnisse (mindestens 10 Fundorte)
 - [ ] 6–10 Nebenquests aller fünf Quest-Arten
@@ -153,7 +153,8 @@ Zusätzlich per Konsole geprüft (Dev-Server, Zustand direkt über `window.__sta
 - Umgesetzt: Insel auf 240 × 240 m mit Küste und Meer (unbegehbar), drei Regionen, Vegetation als InstancedMesh, Tag-Nacht-Wechsel mit Uhr, Weltkarte mit Nebel des Unentdeckten, Hafenstadt als zweite Siedlung mit Dialogen.
 - Dungeons: Innenräume als Zeichenkarten in `src/data/dungeons.json`, Regeln in `src/dungeons/`. Tests prüfen, dass jeder Dungeon lösbar ist. Grenzen: Gegner haben keine Wegfindung (sie können an Wänden hängen bleiben), die Turmruine hat nur eine Ebene, die Mini-Bosse nutzen die vorhandenen Figuren.
 - Kampf: Die Figur richtet sich selbst auf den aktuellen Gegner aus (`src/combat/AutoAim.js`). Kein Lock-on der Kamera.
-- Offen in Phase 3: Chunk-Streaming, Gras und Büsche, NPC-Routinen, Regionsmusik, Schmied in der Hafenstadt, versteckte Schätze, Nebenquests, erste Weltveränderung, Fähigkeiten-Gebiete, Performance-Messung.
+- Schmied in der Hafenstadt: Schmied Bjarne mit eigenem Sortiment und Dialog, vertont (Stimme Enceladus). Im Browser gesichtet, Kauf noch nicht von Hand geprüft.
+- Offen in Phase 3: Chunk-Streaming, Gras und Büsche, NPC-Routinen, Regionsmusik, versteckte Schätze, Nebenquests, erste Weltveränderung, Fähigkeiten-Gebiete, Performance-Messung.
 
 ### Fertig, wenn
 

@@ -147,6 +147,26 @@
       }
     },
     {
+      "id": "harbor_smith",
+      "name": "Schmied Bjarne",
+      "x": 84,
+      "z": 16,
+      "yaw": -2.2,
+      "role": "smith",
+      "colors": {
+        "skin": "#b98a62",
+        "tunic": "#3d3d44",
+        "pants": "#2a2a2e",
+        "hair": "#d7d2c8",
+        "accent": "#8a5a2b"
+      },
+      "figure": {
+        "model": "Barbarian",
+        "hide": ["Cape"]
+      },
+      "pose": "work"
+    },
+    {
       "id": "harbor_guard",
       "name": "Wache Jorn",
       "x": 72,

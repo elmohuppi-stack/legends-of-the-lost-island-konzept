@@ -29,6 +29,10 @@
       "voice": "Aoede",
       "style": "Read aloud in a hearty, welcoming innkeeper tone."
     },
+    "harbor_smith": {
+      "voice": "Enceladus",
+      "style": "Read aloud in a gruff, cheerful, weathered blacksmith voice with a sea-town accent."
+    },
     "harbor_guard": {
       "voice": "Iapetus",
       "style": "Read aloud in a relaxed, clear, laconic guard tone."
