@@ -299,6 +299,9 @@ body {
 #panels .tab-body > h3:first-of-type {
   margin-top: 0;
 }
+#panels .box.start {
+  width: min(440px, 92vw);
+}
 #panels .footer {
   margin: 10px 0 0;
 }

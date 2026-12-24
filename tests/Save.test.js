@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import items from '../src/data/items.json';
 import quests from '../src/data/quests.json';
 import { GameState } from '../src/gameplay/GameState.js';
-import { buildSave, applySave, SAVE_FORMAT } from '../src/save/Save.js';
+import { buildSave, applySave, latestSave, SAVE_FORMAT } from '../src/save/Save.js';
 import { cycleLook, resolveColors, PALETTES } from '../src/gameplay/Appearance.js';
 
 const freshState = () => new GameState({ items, quests });
@@ -53,5 +53,20 @@ describe('Aussehen', () => {
     expect(colors.skin).toBe(PALETTES.skin[1]);
     expect(colors.tunic).toBe(PALETTES.tunic[2]);
     expect(colors.pants).toBe(PALETTES.pants[3]);
+  });
+});
+
+describe('latestSave', () => {
+  it('wählt den jüngsten Stand', () => {
+    const saves = [
+      { id: 'slot-1', savedAt: 100 },
+      { id: 'auto', savedAt: 300 },
+      { id: 'slot-2', savedAt: 200 },
+    ];
+    expect(latestSave(saves)).toEqual({ id: 'auto', savedAt: 300 });
+  });
+
+  it('ist ohne Stände leer', () => {
+    expect(latestSave([])).toBeNull();
   });
 });

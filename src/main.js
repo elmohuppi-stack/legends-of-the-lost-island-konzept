@@ -28,7 +28,7 @@ import { DialogRunner } from './gameplay/Dialog.js';
 import { rollLoot } from './gameplay/Loot.js';
 import { slotFor } from './gameplay/Inventory.js';
 import { PALETTES, PALETTE_LABELS, resolveColors, cycleLook } from './gameplay/Appearance.js';
-import { buildSave, applySave, savedTime } from './save/Save.js';
+import { buildSave, applySave, savedTime, latestSave } from './save/Save.js';
 import { writeSave, readSave, takePendingLoad, requestLoadAfterReload } from './save/SaveStore.js';
 import itemsData from './data/items.json';
 import enemyData from './data/enemies.json';
@@ -63,9 +63,24 @@ const SLOT_LABELS = {
  * Einstiegspunkt. Phase 2: Dorf mit Dialogen, Handel, Quests, Inventar,
  * Fertigkeiten, Gegner-Arten, Pfeile und Speichern in IndexedDB.
  */
+/** Startfrage, wenn es Spielstände gibt und keine Ladeanforderung nach einem Neuladen anliegt. */
+async function chooseStartSlot(ui) {
+  const found = [];
+  for (const id of SLOT_IDS) {
+    const data = await readSave(id).catch(() => undefined);
+    if (data?.savedAt) found.push({ id, savedAt: data.savedAt });
+  }
+  const latest = latestSave(found);
+  if (!latest) return null;
+  const label = latest.id === 'auto' ? 'Autospeicher' : `Speicherplatz ${latest.id.slice(-1)}`;
+  const choice = await ui.askStart({ label, savedAt: latest.savedAt });
+  return choice === 'continue' ? latest.id : null;
+}
+
 async function boot() {
   const canvas = document.getElementById('game');
   const fpsElement = document.getElementById('fps');
+  const ui = new Ui();
 
   // Ladeanforderung nach einem Neustart: Spielzustand zuerst wiederherstellen.
   const questEvents = [];
@@ -74,7 +89,7 @@ async function boot() {
     quests: questData,
     onQuestEvent: (e) => questEvents.push(e),
   });
-  const pendingSlot = takePendingLoad();
+  const pendingSlot = takePendingLoad() ?? (await chooseStartSlot(ui));
   let savedPlayer = null;
   let savedElapsed = null;
   let loadFailed = false;
@@ -119,7 +134,6 @@ async function boot() {
   /** Aktueller Gegner, auf den sich die Figur ausrichtet. */
   let target = null;
   const hud = new Hud();
-  const ui = new Ui();
   const keyHelp = document.getElementById('keyhelp');
   keyHelp.insertAdjacentHTML('beforeend', keyHelpHtml());
   let keyHelpOn = false;
