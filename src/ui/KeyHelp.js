@@ -18,6 +18,7 @@ export const KEY_SECTIONS = [
     title: 'Kampf',
     rows: [
       ['1 / 2', 'Nahkampf / Bogen'],
+      ['R', 'Waffe wegstecken oder ziehen (Angriff und Block ziehen sie von selbst)'],
       ['Kamera', 'wählt den Gegner (Ring), die Figur richtet sich selbst aus'],
       ['F / Linksklick', 'leichter Angriff, der vierte in Folge ist ein Drehschlag'],
       ['F / Links halten', 'und loslassen: schwerer Angriff'],

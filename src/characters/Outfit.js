@@ -1,6 +1,12 @@
 import { createProp } from './CharacterModels.js';
 
 const BODY_PARTS = ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight'];
+/** Wo die weggesteckte Waffe am Rücken liegt (im Raum des Brustknochens). */
+const ON_BACK = {
+  sword: { position: [0.2, 0.3, -0.42], rotation: [0, 0, 2.5] },
+  axe: { position: [0.2, 0.3, -0.42], rotation: [0, 0, 2.5] },
+  bow: { position: [0, 0.1, -0.45], rotation: [0, Math.PI / 2, 0.6] },
+};
 const HELM_PARTS = { Knight: ['Helmet', 'HelmetVisor'], Barbarian: ['BearHat'] };
 
 /**
@@ -24,6 +30,7 @@ export class Outfit {
     this.shield = null;
     this.melee = 'fist';
     this.ranged = false;
+    this.stowed = false;
     figure.showParts(['Cape'], false);
     this.#refreshWeapons();
   }
@@ -62,13 +69,15 @@ export class Outfit {
   }
 
   /**
-   * Welche Waffe in der Hand ist.
+   * Welche Waffe geführt wird, in der Hand oder weggesteckt auf dem Rücken.
    * @param {'sword'|'axe'|'fist'} melee
    * @param {boolean} ranged Bogen statt Nahkampf
+   * @param {boolean} [stowed]
    */
-  setActive(melee, ranged) {
+  setActive(melee, ranged, stowed = false) {
     this.melee = melee;
     this.ranged = ranged;
+    this.stowed = stowed;
     this.#refreshWeapons();
   }
 
@@ -79,7 +88,18 @@ export class Outfit {
     this.worn[slot] = id ? { id, meshes: create(id) } : null;
   }
 
+  #hang(object, hand, back) {
+    const parent = this.stowed ? this.figure.chest : hand;
+    if (object.parent === parent) return;
+    parent.add(object);
+    object.position.set(...(this.stowed ? back.position : [0, 0, 0]));
+    object.rotation.set(...(this.stowed ? back.rotation : [0, 0, 0]));
+  }
+
   #refreshWeapons() {
+    this.#hang(this.weapons.sword, this.figure.handR, ON_BACK.sword);
+    this.#hang(this.weapons.axe, this.figure.handR, ON_BACK.axe);
+    this.#hang(this.bow, this.figure.handL, ON_BACK.bow);
     this.weapons.sword.visible = !this.ranged && this.melee === 'sword';
     this.weapons.axe.visible = !this.ranged && this.melee === 'axe';
     this.bow.visible = this.ranged;

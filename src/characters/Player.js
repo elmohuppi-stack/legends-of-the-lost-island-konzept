@@ -106,6 +106,8 @@ export class Player {
     this.drawTime = 0;
     this.releaseTimer = 0;
     this.sneaking = false;
+    /** Waffe weggesteckt (auf dem Rücken). Wer angreift oder blockt, zieht sie von selbst. */
+    this.stowed = false;
     this.noisy = false;
     /** Zählt jeden Schlag hoch, damit Treffer pro Schlag nur einmal zählen. */
     this.swingId = 0;
@@ -154,7 +156,17 @@ export class Player {
    */
   setLoadout(values) {
     Object.assign(this.loadout, values);
-    this.outfit.setActive(this.loadout.melee, this.loadout.ranged);
+    this.#showWeapon();
+  }
+
+  /** Waffe wegstecken oder ziehen. @param {boolean} stowed */
+  setStowed(stowed) {
+    this.stowed = stowed;
+    this.#showWeapon();
+  }
+
+  #showWeapon() {
+    this.outfit.setActive(this.loadout.melee, this.loadout.ranged, this.stowed);
   }
 
   #setState(state) {
@@ -220,6 +232,14 @@ export class Player {
       mx /= mlen;
       mz /= mlen;
     }
+
+    // R steckt die Waffe weg oder zieht sie; Angriff und Block ziehen sie von selbst.
+    const armed = this.loadout.ranged || this.loadout.melee !== 'fist';
+    if (input.wasPressed('KeyR') && armed && !this.isBusy && this.state !== 'block') {
+      this.setStowed(!this.stowed);
+    }
+    const fighting = [...ATTACK_CODES, ...BLOCK_CODES].some((code) => input.wasPressed(code));
+    if (this.stowed && fighting) this.setStowed(false);
 
     // Angriff: Bogen spannen oder Schwert. Ein Klick kürzer als ein Frame zählt trotzdem.
     if (this.loadout.ranged) {
