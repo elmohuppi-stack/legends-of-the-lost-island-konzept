@@ -76,15 +76,15 @@ Das Skript erzeugt nur fehlende oder geänderte Zeilen und entfernt veraltete. E
 
 | Aktion                         | Taste                                       |
 | ------------------------------ | ------------------------------------------- |
-| Bewegen                        | W A S D                                     |
+| Bewegen                        | W A S D oder Pfeiltasten                    |
 | Kamera                         | Maus (nach Klick ins Spiel)                 |
 | Sprinten                       | Umschalt                                    |
-| Schleichen                     | C halten                                    |
+| Schleichen ein / aus           | C                                           |
 | Springen                       | Leertaste                                   |
 | Ausweichen                     | Leertaste, wenn ein Gegner nah ist          |
 | Nahkampf / Bogen wählen        | 1 / 2                                       |
 | Waffe wegstecken / ziehen      | R                                           |
-| Leichter / schwerer Angriff    | F oder linke Maustaste (tippen / halten)    |
+| Leichter / schwerer Angriff    | F oder linke Maustaste (tippen / halten), G |
 | Bogen spannen und schießen     | F oder linke Maustaste (halten / loslassen) |
 | Blocken (mit Schild)           | Q oder rechte Maustaste halten              |
 | Interagieren                   | E                                           |

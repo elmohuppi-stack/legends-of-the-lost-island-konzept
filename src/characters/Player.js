@@ -12,6 +12,8 @@ export const PLAYER_RADIUS = 0.35;
 /** Angriff und Block liegen auf der Maus und zusätzlich auf der Tastatur. */
 export const ATTACK_CODES = ['Mouse0', 'KeyF'];
 export const BLOCK_CODES = ['Mouse2', 'KeyQ'];
+/** Schwerer Angriff ohne Halten. */
+const HEAVY_CODE = 'KeyG';
 const WALK_SPEED = 4.2;
 const SNEAK_SPEED = 2.1;
 const SPRINT_SPEED = 7;
@@ -105,6 +107,7 @@ export class Player {
     this.drawTime = 0;
     this.releaseTimer = 0;
     this.sneaking = false;
+    this.sneakOn = false;
     /** Waffe weggesteckt (auf dem Rücken). Wer angreift oder blockt, zieht sie von selbst. */
     this.stowed = false;
     this.noisy = false;
@@ -204,26 +207,29 @@ export class Player {
     const holding = ATTACK_CODES.some((code) => input.isDown(code));
     const pressedSpace = input.wasPressed('Space');
     const sprintHeld = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
-    this.sneaking = input.isDown('KeyC') && this.onGround;
+    // C schaltet das Schleichen ein und aus; Springen und Sprinten richten auf.
+    if (input.wasPressed('KeyC')) this.sneakOn = !this.sneakOn;
+    else if (pressedSpace || sprintHeld) this.sneakOn = false;
+    this.sneaking = this.sneakOn && this.onGround;
 
     // Bewegungsrichtung relativ zur Kamera.
     const fx = -Math.sin(ctx.cameraYaw);
     const fz = -Math.cos(ctx.cameraYaw);
     let mx = 0;
     let mz = 0;
-    if (input.isDown('KeyW')) {
+    if (input.isDown('KeyW') || input.isDown('ArrowUp')) {
       mx += fx;
       mz += fz;
     }
-    if (input.isDown('KeyS')) {
+    if (input.isDown('KeyS') || input.isDown('ArrowDown')) {
       mx -= fx;
       mz -= fz;
     }
-    if (input.isDown('KeyD')) {
+    if (input.isDown('KeyD') || input.isDown('ArrowRight')) {
       mx += -fz;
       mz += fx;
     }
-    if (input.isDown('KeyA')) {
+    if (input.isDown('KeyA') || input.isDown('ArrowLeft')) {
       mx -= -fz;
       mz -= fx;
     }
@@ -239,7 +245,7 @@ export class Player {
     if (input.wasPressed('KeyR') && armed && !this.isBusy && this.state !== 'block') {
       this.setStowed(!this.stowed);
     }
-    const fighting = [...ATTACK_CODES, ...BLOCK_CODES].some((code) => input.wasPressed(code));
+    const fighting = [...ATTACK_CODES, ...BLOCK_CODES, HEAVY_CODE].some((code) => input.wasPressed(code));
     if (this.stowed && fighting) this.setStowed(false);
 
     // Angriff: Bogen spannen oder Schwert. Ein Klick kürzer als ein Frame zählt trotzdem.
@@ -249,6 +255,7 @@ export class Player {
       const pressed = ATTACK_CODES.some((code) => input.wasPressed(code));
       if (pressed && this.holdTime === 0) this.holdTime = 1e-6;
       if (holding && this.holdTime > 0) this.holdTime += dt;
+      if (input.wasPressed(HEAVY_CODE)) this.#tryAttack(true);
       const released = this.holdTime > 0 && !holding;
       if (released) {
         const heavy = this.holdTime >= HOLD_FOR_HEAVY;
