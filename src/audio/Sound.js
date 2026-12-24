@@ -1,6 +1,6 @@
 /**
- * Einfache Klangeffekte, synthetisch mit der Web Audio API erzeugt.
- * Keine Audiodateien nötig. Der Kontext startet erst nach der ersten Eingabe,
+ * Einfache Klangeffekte, synthetisch mit der Web Audio API erzeugt, und die vorab
+ * vertonten Dialogzeilen. Beides läuft durch denselben Lautstärkeregler. Der Kontext startet erst nach der ersten Eingabe,
  * weil Browser Audio sonst blockieren.
  */
 export class Sound {
@@ -17,6 +17,10 @@ export class Sound {
     this.beds = null;
     this.chirpIn = 2;
     this.time = 0;
+    /** @type {AudioBufferSourceNode | null} Laufende Dialogzeile. */
+    this.voice = null;
+    /** Zählt jeden Abbruch; so startet keine Zeile, die während des Ladens verworfen wurde. */
+    this.speechId = 0;
 
     const unlock = () => this.#ensureContext();
     window.addEventListener('pointerdown', unlock, { once: false });
@@ -43,6 +47,39 @@ export class Sound {
   setVolume(v) {
     this.volume = v;
     if (this.out) this.out.gain.value = v;
+  }
+
+  /**
+   * Spielt eine vertonte Dialogzeile und bricht die vorige ab.
+   * Fehlt die Datei, bleibt es still; der Text steht ohnehin im Fenster.
+   * @param {string} url
+   */
+  async speak(url) {
+    this.stopSpeech();
+    if (!this.enabled) return;
+    this.#ensureContext();
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const id = this.speechId;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+      if (id !== this.speechId) return;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(this.out);
+      source.start();
+      this.voice = source;
+    } catch (err) {
+      console.warn('Dialogzeile nicht abspielbar', url, err);
+    }
+  }
+
+  stopSpeech() {
+    this.speechId++;
+    this.voice?.stop();
+    this.voice = null;
   }
 
   /**
