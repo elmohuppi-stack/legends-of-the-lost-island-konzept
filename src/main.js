@@ -16,6 +16,7 @@ import { CombatSystem } from './combat/CombatSystem.js';
 import { Arrows, ARROW_GRAVITY } from './combat/Arrows.js';
 import { pickTarget, aimVelocity } from './combat/AutoAim.js';
 import { TargetMarker } from './combat/TargetMarker.js';
+import { EnemyBars } from './ui/EnemyBars.js';
 import { Effects } from './effects/Effects.js';
 import { Sound } from './audio/Sound.js';
 import { Hud } from './ui/Hud.js';
@@ -132,6 +133,7 @@ async function boot() {
   const arrows = new Arrows(scene);
   const effects = new Effects(scene);
   const marker = new TargetMarker(scene);
+  const enemyBars = new EnemyBars(document.getElementById('enemy-bars'));
   /** Aktueller Gegner, auf den sich die Figur ausrichtet. */
   let target = null;
   const hud = new Hud();
@@ -834,6 +836,13 @@ async function boot() {
       });
       effects.update(dt);
       marker.update(target?.alive && !dead ? target : null);
+      enemyBars.update({
+        // Im Menü und beim Tod bleiben die Anzeigen weg.
+        enemies: ui.modal || dead ? [] : area.enemies,
+        player: player.position,
+        target,
+        camera,
+      });
       hud.update(player.stats, state.inventory.gold);
       hud.tick(dt);
       // Die Zeit läuft nicht, solange ein Menü offen ist.
