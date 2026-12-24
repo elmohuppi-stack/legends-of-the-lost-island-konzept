@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { isInArc, pushOutOfColliders, lineBlocked } from '../src/combat/Geometry.js';
+import {
+  isInArc,
+  pushOutOfColliders,
+  lineBlocked,
+  insideCollider,
+} from '../src/combat/Geometry.js';
 
 describe('isInArc', () => {
   const origin = { x: 0, z: 0 };
@@ -75,5 +80,34 @@ describe('Quader (Wände)', () => {
     expect(lineBlocked({ x: 0, z: -3 }, { x: 0, z: 3 }, [wall])).toBe(true);
     expect(lineBlocked({ x: 3, z: -3 }, { x: 3, z: 3 }, [wall])).toBe(false);
     expect(lineBlocked({ x: 0, z: -3 }, { x: 0, z: -1.5 }, [wall])).toBe(false);
+  });
+});
+
+describe('gedrehte Quader', () => {
+  // Um 90 Grad gedreht: die lange Seite (hw) läuft entlang z.
+  const box = { x: 10, z: 5, hw: 3, hd: 1, yaw: Math.PI / 2 };
+
+  it('erkennt Punkte im gedrehten Umriss', () => {
+    expect(insideCollider(box, 10, 7.5)).toBe(true);
+    expect(insideCollider(box, 12.5, 5)).toBe(false);
+  });
+
+  it('schiebt zur nächsten Seite hinaus', () => {
+    const p = { x: 10.8, z: 5 };
+    expect(pushOutOfColliders(p, 0.5, [box])).toBe(true);
+    expect(p.x).toBeCloseTo(11.5, 5);
+    expect(p.z).toBeCloseTo(5, 5);
+  });
+
+  it('dreht in dieselbe Richtung wie Three.js', () => {
+    // rotation.y = 45 Grad legt die lokale x-Achse nach (+x, -z).
+    const tilted = { x: 0, z: 0, hw: 3, hd: 0.5, yaw: Math.PI / 4 };
+    expect(insideCollider(tilted, 1.5, -1.5)).toBe(true);
+    expect(insideCollider(tilted, 1.5, 1.5)).toBe(false);
+  });
+
+  it('verstellt die Sichtlinie', () => {
+    expect(lineBlocked({ x: 5, z: 7 }, { x: 15, z: 7 }, [box])).toBe(true);
+    expect(lineBlocked({ x: 5, z: 9 }, { x: 15, z: 9 }, [box])).toBe(false);
   });
 });

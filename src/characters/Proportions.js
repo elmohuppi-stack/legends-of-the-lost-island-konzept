@@ -6,7 +6,7 @@ import * as THREE from 'three';
  * Animationsdateien bleiben unverändert.
  */
 
-const HEAD_SCALE = 0.65;
+const HEAD_SCALE = 0.52;
 
 /** Abstand zum Elternknochen: Faktor > 1 verlängert das Glied darüber. */
 const BONE_LENGTH = {

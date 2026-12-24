@@ -12,6 +12,8 @@ import { clipTime } from './ClipTiming.js';
 
 /** Gestreckt sind die Modelle rund 2,1 Einheiten hoch, im Spiel sind Menschen etwa 1,8 m groß. */
 const MODEL_SCALE = 0.83;
+/** Breite und Tiefe gegenüber der Höhe: die Modelle sind sonst sehr gedrungen. */
+const SLIM = 0.86;
 const FADE = 0.16;
 const LAND_TIME = 0.28;
 
@@ -74,7 +76,7 @@ export class Figure {
     this.clips = clips;
     this.scale = scale * MODEL_SCALE;
     this.root = new THREE.Group();
-    this.root.scale.setScalar(this.scale);
+    this.root.scale.set(this.scale * SLIM, this.scale, this.scale * SLIM);
 
     this.rig = cloneSkinned(characterScene(model));
     this.root.add(this.rig);

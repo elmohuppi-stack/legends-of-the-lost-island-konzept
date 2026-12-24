@@ -25,7 +25,8 @@ export function isInArc(origin, facing, target, range, arcDegrees) {
 
 /**
  * @typedef {{ x: number, z: number, r: number }} Circle
- * @typedef {{ x: number, z: number, hw: number, hd: number }} Box Achsenparallel, halbe Maße
+ * @typedef {{ x: number, z: number, hw: number, hd: number, yaw?: number }} Box
+ *   Halbe Maße; `yaw` dreht den Quader wie `rotation.y` in Three.js
  * @typedef {Circle | Box} Collider
  */
 
@@ -60,20 +61,41 @@ export function pushOutOfColliders(p, radius, colliders) {
   return moved;
 }
 
+/** Punkt in den ungedrehten Raum des Quaders, Ursprung in seiner Mitte. */
+function toLocal(box, x, z) {
+  const dx = x - box.x;
+  const dz = z - box.z;
+  if (!box.yaw) return { x: dx, z: dz };
+  const c = Math.cos(box.yaw);
+  const s = Math.sin(box.yaw);
+  return { x: dx * c - dz * s, z: dx * s + dz * c };
+}
+
 /** @param {{ x: number, z: number }} p @param {number} radius @param {Box} box */
 function pushOutOfBox(p, radius, box) {
-  const dx = p.x - box.x;
-  const dz = p.z - box.z;
+  const local = toLocal(box, p.x, p.z);
+  if (!pushOutLocal(local, radius, box)) return false;
+  const c = Math.cos(box.yaw ?? 0);
+  const s = Math.sin(box.yaw ?? 0);
+  p.x = box.x + local.x * c + local.z * s;
+  p.z = box.z - local.x * s + local.z * c;
+  return true;
+}
+
+/** @param {{ x: number, z: number }} p @param {number} radius @param {Box} box */
+function pushOutLocal(p, radius, box) {
+  const dx = p.x;
+  const dz = p.z;
   const overX = box.hw - Math.abs(dx);
   const overZ = box.hd - Math.abs(dz);
   if (overX > 0 && overZ > 0) {
     // Mitte liegt im Quader: über die nächste Seite hinaus.
-    if (overX < overZ) p.x = box.x + (dx < 0 ? -1 : 1) * (box.hw + radius);
-    else p.z = box.z + (dz < 0 ? -1 : 1) * (box.hd + radius);
+    if (overX < overZ) p.x = (dx < 0 ? -1 : 1) * (box.hw + radius);
+    else p.z = (dz < 0 ? -1 : 1) * (box.hd + radius);
     return true;
   }
-  const nx = box.x + Math.min(box.hw, Math.max(-box.hw, dx));
-  const nz = box.z + Math.min(box.hd, Math.max(-box.hd, dz));
+  const nx = Math.min(box.hw, Math.max(-box.hw, dx));
+  const nz = Math.min(box.hd, Math.max(-box.hd, dz));
   const d = Math.hypot(p.x - nx, p.z - nz);
   if (d >= radius || d < 1e-9) return false;
   p.x = nx + ((p.x - nx) / d) * radius;
@@ -89,7 +111,10 @@ function pushOutOfBox(p, radius, box) {
  * @param {number} [pad=0]
  */
 export function insideCollider(c, x, z, pad = 0) {
-  if ('hw' in c) return Math.abs(x - c.x) < c.hw + pad && Math.abs(z - c.z) < c.hd + pad;
+  if ('hw' in c) {
+    const local = toLocal(c, x, z);
+    return Math.abs(local.x) < c.hw + pad && Math.abs(local.z) < c.hd + pad;
+  }
   return Math.hypot(x - c.x, z - c.z) < c.r + pad;
 }
 
@@ -104,16 +129,18 @@ export function lineBlocked(a, b, colliders) {
     if (!('hw' in c)) continue;
     let enter = 0;
     let leave = 1;
-    for (const [from, delta, mid, half] of [
-      [a.x, b.x - a.x, c.x, c.hw],
-      [a.z, b.z - a.z, c.z, c.hd],
+    const from = toLocal(c, a.x, a.z);
+    const to = toLocal(c, b.x, b.z);
+    for (const [start, delta, half] of [
+      [from.x, to.x - from.x, c.hw],
+      [from.z, to.z - from.z, c.hd],
     ]) {
       if (Math.abs(delta) < 1e-9) {
-        if (Math.abs(from - mid) >= half) leave = -1;
+        if (Math.abs(start) >= half) leave = -1;
         continue;
       }
-      const t1 = (mid - half - from) / delta;
-      const t2 = (mid + half - from) / delta;
+      const t1 = (-half - start) / delta;
+      const t2 = (half - start) / delta;
       enter = Math.max(enter, Math.min(t1, t2));
       leave = Math.min(leave, Math.max(t1, t2));
     }
