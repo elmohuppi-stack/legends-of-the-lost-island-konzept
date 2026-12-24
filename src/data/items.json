@@ -73,7 +73,7 @@
     "name": "Holzschild",
     "type": "shield",
     "slot": "shield",
-    "block": 0.35,
+    "block": 0.45,
     "value": 20,
     "rarity": "common",
     "color": "#8a5a2b",
