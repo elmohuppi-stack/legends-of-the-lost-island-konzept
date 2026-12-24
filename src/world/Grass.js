@@ -53,7 +53,7 @@ function tuftGeometry() {
 
 /** Blütenkopf auf Grashöhe: flacher sechseckiger Stern. */
 function flowerGeometry() {
-  const geo = new THREE.CircleGeometry(0.085, 6);
+  const geo = new THREE.CircleGeometry(0.055, 6);
   geo.rotateX(-Math.PI / 2);
   geo.translate(0, 0.4, 0);
   return geo;
