@@ -5,7 +5,8 @@ import * as THREE from 'three';
  * @param {THREE.Scene} scene
  * @param {{ x: number, z: number }} center
  * @param {(x: number, z: number) => number} groundAt
- * @returns {{ colliders: { x: number, z: number, r: number }[] }}
+ * @returns {{ colliders: { x: number, z: number, r: number }[],
+ *   chimneys: { x: number, y: number, z: number }[] }}
  */
 export function buildVillage(scene, center, groundAt) {
   const wall = new THREE.MeshStandardMaterial({ color: '#e0cfb0', roughness: 0.9 });
@@ -18,6 +19,7 @@ export function buildVillage(scene, center, groundAt) {
     flatShading: true,
   });
   const colliders = [];
+  const chimneys = [];
 
   const house = (x, z, yaw, roof, w = 4, d = 3.6) => {
     const g = new THREE.Group();
@@ -37,9 +39,16 @@ export function buildVillage(scene, center, groundAt) {
     const timber = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 0.12, d + 0.05), beam);
     timber.position.y = 2.45;
     g.add(timber);
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), stone);
+    chimney.position.set(w * 0.25, 3.3, -d * 0.18);
+    chimney.castShadow = true;
+    g.add(chimney);
     g.position.set(x, groundAt(x, z), z);
     g.rotation.y = yaw;
     scene.add(g);
+    g.updateMatrixWorld(true);
+    const top = chimney.localToWorld(new THREE.Vector3(0, 0.7, 0));
+    chimneys.push({ x: top.x, y: top.y, z: top.z });
     colliders.push({ x, z, r: Math.max(w, d) * 0.6 });
   };
 
@@ -86,5 +95,5 @@ export function buildVillage(scene, center, groundAt) {
     colliders.push({ x, z, r: 0.15 });
   }
 
-  return { colliders };
+  return { colliders, chimneys };
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import regionsData from '../data/regions.json';
+import { fbm } from './noise.js';
 
 /** Halbe Kantenlänge der spielbaren Insel in Metern (240 × 240 m). */
 export const HALF_SIZE = 120;
@@ -139,6 +140,58 @@ export function createWaterMesh() {
   return mesh;
 }
 
+const GRASS = new THREE.Color('#78ad4c');
+const GRASS_DARK = new THREE.Color('#4c8238');
+const GRASS_DRY = new THREE.Color('#a9b255');
+const DIRT = new THREE.Color('#8f7047');
+const PATH = new THREE.Color('#bf9c66');
+const SAND = new THREE.Color('#d8c48a');
+const SNOW = new THREE.Color('#eef2f5');
+const ROCK = new THREE.Color('#7d7a74');
+const ROCK_DARK = new THREE.Color('#5f5d5b');
+const REGION_COLORS = REGIONS.map((r) => new THREE.Color(r.tint));
+
+/** Liegt (x, z) auf dem Weg vom Start nach Osten? Die Ränder sind leicht ausgefranst. */
+export function isPathAt(x, z, margin = 0) {
+  const wobble = (fbm(x * 0.25, z * 0.25) - 0.5) * 1.2;
+  return x > FLAT_RADIUS && Math.abs(z + wobble * 0.6) < 1.4 + wobble + margin;
+}
+
+/**
+ * Bodenfarbe an (x, z). Gelände und Grasbüschel benutzen dieselbe, damit sie zusammenpassen.
+ * @param {number} x
+ * @param {number} z
+ * @param {number} h Geländehöhe an der Stelle
+ * @param {THREE.Color} out
+ * @returns {THREE.Color}
+ */
+export function groundColorAt(x, z, h, out) {
+  const patch = THREE.MathUtils.smoothstep(fbm(x * 0.09, z * 0.09), 0.3, 0.7);
+  out.copy(GRASS_DARK).lerp(GRASS, patch);
+  out.lerp(GRASS_DRY, THREE.MathUtils.smoothstep(fbm(x * 0.045 + 40, z * 0.045 + 9), 0.55, 0.78));
+  // Vereinzelte erdige Stellen und Erde an hohen Lagen.
+  out.lerp(DIRT, 0.6 * THREE.MathUtils.smoothstep(fbm(x * 0.17 + 90, z * 0.17), 0.68, 0.82));
+  if (h > 2.2) out.lerp(DIRT, Math.min((h - 2.2) / 1.5, 1) * (0.55 + 0.45 * patch));
+  // Felsbänder und Geröll am Berg, damit der Hang nicht wie eine glatte Kuppel wirkt.
+  if (h > 4.5) {
+    const band = fbm(x * 0.12 + h * 0.35, z * 0.12);
+    out.lerp(ROCK, THREE.MathUtils.smoothstep(h, 4.5, 10) * 0.75);
+    out.lerp(ROCK_DARK, THREE.MathUtils.smoothstep(band, 0.45, 0.7) * Math.min((h - 4.5) / 4, 1));
+  }
+  // Sandstrand unmittelbar über dem Meeresspiegel.
+  out.lerp(SAND, THREE.MathUtils.clamp((WATER_LEVEL + 0.9 - h) / 0.6, 0, 1));
+  // Regionsfarbe: Hafenstadt sandig, Zauberwald moosig, Nordgebirge felsig.
+  REGIONS.forEach((region, idx) => {
+    const w = regionWeight(region, x, z);
+    if (w > 0) out.lerp(REGION_COLORS[idx], w * region.tintStrength);
+    if (region.snowLine !== undefined && h > region.snowLine) {
+      out.lerp(SNOW, Math.min((h - region.snowLine) / 4, 1) * w);
+    }
+  });
+  if (isPathAt(x, z)) out.lerp(PATH, 0.85);
+  return out;
+}
+
 /**
  * Baut das sichtbare Gelände als Mesh mit Vertex-Farben (Gras, Weg, Erde, Regionsfarben).
  * @param {number} [segments=100]
@@ -151,39 +204,14 @@ export function createTerrainMesh(segments = 100) {
 
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const grass = new THREE.Color('#7fb35a');
-  const grassDark = new THREE.Color('#5d9444');
-  const dirt = new THREE.Color('#9c7a4e');
-  const path = new THREE.Color('#c9a66b');
-  const sand = new THREE.Color('#d8c48a');
-  const snow = new THREE.Color('#eef2f5');
   const tmp = new THREE.Color();
-  const regionColors = REGIONS.map((r) => new THREE.Color(r.tint));
 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
     const h = heightAt(x, z);
     pos.setY(i, h);
-
-    // Gras mit leichter Helligkeitsvariation, Erde an steilen oder hohen Stellen.
-    const variation = 0.5 + 0.5 * Math.sin(x * 0.7) * Math.cos(z * 0.9);
-    tmp.copy(grassDark).lerp(grass, variation);
-    if (h > 2.2) tmp.lerp(dirt, Math.min((h - 2.2) / 1.5, 1));
-    // Sandstrand unmittelbar über dem Meeresspiegel.
-    const shore = THREE.MathUtils.clamp((WATER_LEVEL + 0.9 - h) / 0.6, 0, 1);
-    tmp.lerp(sand, shore);
-    // Regionsfarbe: Hafenstadt sandig, Zauberwald moosig, Nordgebirge felsig.
-    REGIONS.forEach((region, idx) => {
-      const w = regionWeight(region, x, z);
-      if (w > 0) tmp.lerp(regionColors[idx], w * region.tintStrength);
-      if (region.snowLine !== undefined && h > region.snowLine) {
-        tmp.lerp(snow, Math.min((h - region.snowLine) / 4, 1) * w);
-      }
-    });
-    // Weg vom Start nach Osten (entlang z = 0).
-    if (x > FLAT_RADIUS && Math.abs(z) < 1.4) tmp.lerp(path, 0.85);
-
+    groundColorAt(x, z, h, tmp);
     colors[i * 3] = tmp.r;
     colors[i * 3 + 1] = tmp.g;
     colors[i * 3 + 2] = tmp.b;

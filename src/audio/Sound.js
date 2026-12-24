@@ -13,6 +13,10 @@ export class Sound {
     this.volume = 0.7;
     /** @type {GainNode | null} */
     this.out = null;
+    /** Dauerklänge (Wind, Brandung), entstehen beim ersten Aufruf von ambient(). */
+    this.beds = null;
+    this.chirpIn = 2;
+    this.time = 0;
 
     const unlock = () => this.#ensureContext();
     window.addEventListener('pointerdown', unlock, { once: false });
@@ -39,6 +43,58 @@ export class Sound {
   setVolume(v) {
     this.volume = v;
     if (this.out) this.out.gain.value = v;
+  }
+
+  /**
+   * Naturgeräusche: Wind und Brandung dauerhaft, Vögel am Tag, Grillen in der Nacht.
+   * @param {number} dt
+   * @param {{ night: number, indoors: boolean, coast: number }} env coast: 0 im Inland, 1 am Meer
+   */
+  ambient(dt, { night, indoors, coast }) {
+    const ctx = this.ctx;
+    if (!this.enabled || !ctx || ctx.state !== 'running') return;
+    this.time += dt;
+    this.beds ??= { wind: this.#noiseBed('lowpass', 420), surf: this.#noiseBed('lowpass', 900) };
+    const t = ctx.currentTime;
+    const gust = 0.65 + 0.35 * Math.sin(this.time * 0.23) * Math.sin(this.time * 0.11);
+    const wave = Math.max(0, Math.sin(this.time * 0.8)) ** 2;
+    this.beds.wind.gain.setTargetAtTime((indoors ? 0.02 : 0.07) * gust, t, 0.4);
+    this.beds.surf.gain.setTargetAtTime(indoors ? 0 : coast * (0.03 + 0.14 * wave), t, 0.3);
+
+    this.chirpIn -= dt;
+    if (this.chirpIn > 0 || indoors) return;
+    if (night < 0.5) {
+      // Vogelruf: kurze Folge schneller Tonsprünge.
+      const base = 2200 + Math.random() * 1800;
+      const notes = 2 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < notes; i++) {
+        const f = base * (0.9 + Math.random() * 0.25);
+        this.#tone(t + i * 0.11, f, 0.08, 0.018, 'sine', f * (Math.random() < 0.5 ? 1.3 : 0.75));
+      }
+      this.chirpIn = 1.5 + Math.random() * 5;
+    } else {
+      for (let i = 0; i < 4; i++) this.#tone(t + i * 0.05, 4300, 0.03, 0.012, 'sine');
+      this.chirpIn = 0.5 + Math.random() * 0.8;
+    }
+  }
+
+  /** Endloses, gefiltertes Rauschen; die Lautstärke regelt der zurückgegebene Knoten. */
+  #noiseBed(type, frequency) {
+    const ctx = this.ctx;
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = frequency;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    source.connect(filter).connect(gain).connect(this.out);
+    source.start();
+    return gain;
   }
 
   #ensureContext() {
