@@ -17,6 +17,7 @@ import { Arrows, ARROW_GRAVITY } from './combat/Arrows.js';
 import { pickTarget, aimVelocity } from './combat/AutoAim.js';
 import { TargetMarker } from './combat/TargetMarker.js';
 import { EnemyBars } from './ui/EnemyBars.js';
+import { DamageNumbers } from './ui/DamageNumbers.js';
 import { Effects } from './effects/Effects.js';
 import { Sound } from './audio/Sound.js';
 import { speechKey } from './audio/dialogAudio.js';
@@ -30,6 +31,7 @@ import { GameState } from './gameplay/GameState.js';
 import { DialogRunner } from './gameplay/Dialog.js';
 import { rollLoot } from './gameplay/Loot.js';
 import { slotFor } from './gameplay/Inventory.js';
+import { combatTotals, compareToEquipped, statText } from './gameplay/ItemStats.js';
 import { PALETTES, PALETTE_LABELS, resolveColors, cycleLook } from './gameplay/Appearance.js';
 import { buildSave, applySave, savedTime, latestSave } from './save/Save.js';
 import { writeSave, readSave, takePendingLoad, requestLoadAfterReload } from './save/SaveStore.js';
@@ -140,6 +142,7 @@ async function boot() {
   const enemyBars = new EnemyBars(document.getElementById('enemy-bars'));
   /** Aktueller Gegner, auf den sich die Figur ausrichtet. */
   let target = null;
+  const damageNumbers = new DamageNumbers(document.getElementById('damage-numbers'));
   const hud = new Hud();
   const keyHelp = document.getElementById('keyhelp');
   keyHelp.insertAdjacentHTML('beforeend', keyHelpHtml());
@@ -287,6 +290,23 @@ async function boot() {
   });
   bus.on('player:blocked', () => gainXp('block', 2));
 
+  // Schadenszahlen: was man austeilt und was man einsteckt.
+  const abovePlayer = () => {
+    const p = player.position;
+    return { x: p.x, y: p.y + 1.6, z: p.z };
+  };
+  bus.on('combat:hit', ({ at, damage, heavy }) =>
+    damageNumbers.spawn(at, damage, heavy ? 'heavy' : 'hit'),
+  );
+  bus.on('combat:blocked', ({ at }) => damageNumbers.spawn(at, 'Geblockt', 'block'));
+  bus.on('combat:evaded', ({ at }) => damageNumbers.spawn(at, 'Ausgewichen', 'block'));
+  bus.on('combat:parried', () => damageNumbers.spawn(abovePlayer(), 'Parade!', 'block'));
+  bus.on('player:damaged', ({ amount, blocked }) => {
+    if (amount <= 0) return;
+    const text = `−${Math.max(1, Math.round(amount))}${blocked ? ' (Block)' : ''}`;
+    damageNumbers.spawn(abovePlayer(), text, 'hurt');
+  });
+
   bus.on('player:shoot', ({ power }) => {
     const inv = state.inventory;
     if (inv.count('pfeil') < 1) {
@@ -418,7 +438,13 @@ async function boot() {
     ui.shop({
       title: def.title,
       gold: inv.gold,
-      buy: def.items.map((id) => ({ id, name: itemsData[id].name, price: buyPrice(id) })),
+      buy: def.items.map((id) => ({
+        id,
+        name: itemsData[id].name,
+        price: buyPrice(id),
+        stat: statText(itemsData[id]),
+        compare: compareToEquipped(id, inv),
+      })),
       sell,
     });
   };
@@ -450,25 +476,42 @@ async function boot() {
 
   const showInventory = () => {
     const inv = state.inventory;
-    const slots = Object.keys(SLOT_LABELS).map((slot) => ({
-      slot,
-      label: SLOT_LABELS[slot],
-      name: inv.equipped[slot] ? itemsData[inv.equipped[slot]].name : null,
-    }));
+    const slots = Object.keys(SLOT_LABELS).map((slot) => {
+      const def = inv.equipped[slot] ? itemsData[inv.equipped[slot]] : null;
+      return {
+        slot,
+        label: SLOT_LABELS[slot],
+        name: def?.name ?? null,
+        stat: def ? statText(def) : '',
+        rarity: def?.rarity,
+      };
+    });
     const bag = [...inv.bag.entries()]
       .filter(([, n]) => n > 0)
       .map(([id, n]) => {
         const def = itemsData[id];
         return {
           id,
+          type: def.type,
           name: def.name,
           count: n,
           description: def.description,
+          stat: statText(def),
+          compare: compareToEquipped(id, inv),
+          value: def.value,
+          rarity: def.rarity,
           equipable: Boolean(slotFor(def)),
           usable: def.type === 'potion',
         };
       });
-    ui.inventory({ gold: inv.gold, slots, bag });
+    ui.inventory({
+      gold: inv.gold,
+      hp: Math.ceil(player.stats.hp),
+      maxHp: player.stats.maxHp,
+      totals: combatTotals(inv, state.skills),
+      slots,
+      bag,
+    });
   };
 
   const equip = (id) => {
@@ -874,6 +917,7 @@ async function boot() {
         target,
         camera,
       });
+      damageNumbers.update(dt, camera, !ui.modal);
       hud.update(player.stats, state.inventory.gold);
       hud.tick(dt);
       // Die Zeit läuft nicht, solange ein Menü offen ist.

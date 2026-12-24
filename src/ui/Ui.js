@@ -7,6 +7,29 @@ const esc = (s) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 
+/** Reihenfolge und Überschriften der Gruppen im Beutel. */
+const BAG_GROUPS = [
+  { title: 'Waffen', types: ['weapon', 'ammo'] },
+  { title: 'Rüstung und Schilde', types: ['armor', 'helm', 'cape', 'shield'] },
+  { title: 'Tränke', types: ['potion'] },
+  { title: 'Aufgabengegenstände', types: ['quest'] },
+  { title: 'Sonstiges', types: ['material', 'misc'] },
+];
+
+/** „▲ +4 Schaden“ gegenüber dem angelegten Gegenstand. */
+function compareHtml(compare) {
+  if (!compare) return '';
+  const { diff, unit } = compare;
+  if (diff === 0) return '<span class="same">= gleich stark</span>';
+  const sign = diff > 0 ? '▲ +' : '▼ −';
+  return `<span class="${diff > 0 ? 'better' : 'worse'}">${sign}${Math.abs(diff)} ${unit}</span>`;
+}
+
+const statHtml = (stat) => (stat ? `<span class="stat">${esc(stat)}</span>` : '');
+
+const tile = (label, value, detail) =>
+  `<div class="tile"><span class="muted">${label}</span><strong>${value}</strong><span class="muted">${detail}</span></div>`;
+
 /**
  * Menüs als Vollbild-Overlay: Dialog und Laden als eigene Kästen, alles andere
  * als Tabs in einem gemeinsamen Fenster (siehe `Menu.js`).
@@ -97,7 +120,7 @@ export class Ui {
     const buyRows = buy
       .map(
         (it) =>
-          `<li><span>${esc(it.name)}</span><span class="price">${it.price} G</span><button data-act="buy" data-id="${it.id}">Kaufen</button></li>`,
+          `<li><span>${esc(it.name)}<br>${statHtml(it.stat)} ${compareHtml(it.compare)}</span><span class="price">${it.price} G</span><button data-act="buy" data-id="${it.id}">Kaufen</button></li>`,
       )
       .join('');
     const sellRows = sell.length
@@ -115,26 +138,39 @@ export class Ui {
   }
 
   /**
-   * @param {{ gold: number, slots: { slot: string, label: string, name: string | null }[], bag: { id: string, name: string, count: number, description: string, equipable: boolean, usable: boolean }[] }} view
+   * Inventar: oben die Kampfwerte, links die angelegte Ausrüstung, rechts der Beutel nach Gruppen.
+   * @param {{
+   *   gold: number, hp: number, maxHp: number,
+   *   totals: ReturnType<typeof import('../gameplay/ItemStats.js').combatTotals>,
+   *   slots: { slot: string, label: string, name: string | null, stat: string, rarity?: string }[],
+   *   bag: { id: string, type: string, name: string, count: number, description: string, stat: string,
+   *     compare: { diff: number, unit: string } | null, value: number, rarity: string,
+   *     equipable: boolean, usable: boolean }[],
+   * }} view
    */
-  inventory({ gold, slots, bag }) {
+  inventory({ gold, hp, maxHp, totals, slots, bag }) {
+    const tiles = [
+      tile('Nahkampf', totals.combo.join(' · '), `Schlagfolge · schwer ${totals.heavy}`),
+      tile('Bogen', totals.ranged ?? '–', totals.ranged ? 'voll gespannt' : 'kein Bogen'),
+      tile('Rüstung', totals.armor, `${totals.armorPercent} % weniger Schaden`),
+      tile('Block', `${totals.blockPercent} %`, totals.hasShield ? 'mit Schild' : 'mit der Waffe'),
+      tile('Leben', `${hp} / ${maxHp}`, `${gold} Gold`),
+    ].join('');
     const slotRows = slots
       .map(
         (s) =>
-          `<li><span>${esc(s.label)}: ${s.name ? esc(s.name) : '<span class="muted">leer</span>'}</span>${s.name ? `<button data-act="unequip" data-slot="${s.slot}">Ablegen</button>` : ''}</li>`,
+          `<li><span><span class="muted">${esc(s.label)}</span><br>${s.name ? `<span class="rarity-${s.rarity}">${esc(s.name)}</span> ${statHtml(s.stat)}` : '<span class="muted">leer</span>'}</span>${s.name ? `<button data-act="unequip" data-slot="${s.slot}">Ablegen</button>` : ''}</li>`,
       )
       .join('');
-    const bagRows = bag.length
-      ? bag
-          .map(
-            (b) =>
-              `<li><span>${esc(b.name)} ×${b.count}<br><span class="muted">${esc(b.description)}</span></span>${b.equipable ? `<button data-act="equip" data-id="${b.id}">Anlegen</button>` : ''}${b.usable ? `<button data-act="use" data-id="${b.id}">Benutzen</button>` : ''}</li>`,
-          )
-          .join('')
-      : '<li class="muted">Der Beutel ist leer.</li>';
+    const row = (b) =>
+      `<li><span><span class="rarity-${b.rarity}">${esc(b.name)}</span>${b.count > 1 ? ` ×${b.count}` : ''} ${statHtml(b.stat)} ${compareHtml(b.compare)}<br><span class="muted">${esc(b.description)}${b.value ? ` · ${b.value} G` : ''}</span></span>${b.equipable ? `<button data-act="equip" data-id="${b.id}">Anlegen</button>` : ''}${b.usable ? `<button data-act="use" data-id="${b.id}">Benutzen</button>` : ''}</li>`;
+    const groups = BAG_GROUPS.map(({ title, types }) => {
+      const rows = bag.filter((b) => types.includes(b.type));
+      return rows.length ? `<h4>${title}</h4><ul>${rows.map(row).join('')}</ul>` : '';
+    }).join('');
     this.showTab(
       'inventory',
-      `<p class="muted">Gold: ${gold}</p><h3>Angelegt</h3><ul>${slotRows}</ul><h3>Beutel</h3><ul>${bagRows}</ul>`,
+      `<div class="tiles">${tiles}</div><div class="inventory"><section><h3>Angelegt</h3><ul>${slotRows}</ul></section><section><h3>Beutel</h3>${groups || '<p class="muted">Der Beutel ist leer.</p>'}</section></div>`,
     );
   }
 
