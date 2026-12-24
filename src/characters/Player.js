@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Figure } from './Figure.js';
+import { stepVertical } from './GroundContact.js';
 import { Stats } from './Stats.js';
 import { Outfit } from './Outfit.js';
 import { pushOutOfColliders } from '../combat/Geometry.js';
@@ -326,17 +327,14 @@ export class Player {
     }
 
     // Schwerkraft und Bodenkontakt.
-    this.vy -= GRAVITY * dt;
-    this.y += this.vy * dt;
     const ground = ctx.groundAt(this.x, this.z);
-    if (this.y <= ground) {
-      if (!this.onGround && this.vy < -4) this.bus.emit('player:land');
-      this.y = ground;
-      this.vy = 0;
-      this.onGround = true;
-    } else {
-      this.onGround = false;
+    const next = stepVertical(this, ground, GRAVITY, dt);
+    if (next.onGround && !this.onGround && this.vy - GRAVITY * dt < -4) {
+      this.bus.emit('player:land');
     }
+    this.y = next.y;
+    this.vy = next.vy;
+    this.onGround = next.onGround;
 
     if (!this.onGround && !this.isBusy) {
       this.#setState(this.vy > 0 ? 'jump' : 'fall');
