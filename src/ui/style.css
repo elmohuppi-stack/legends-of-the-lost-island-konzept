@@ -276,8 +276,8 @@ body {
 #panels .box.window {
   display: flex;
   flex-direction: column;
-  width: min(720px, 94vw);
-  height: min(620px, 90vh);
+  width: min(880px, 94vw);
+  height: min(680px, 90vh);
   max-height: none;
   overflow: hidden;
 }
@@ -476,5 +476,115 @@ body {
   #panels button.save.saved,
   #panels li.saved {
     animation: none;
+  }
+}
+
+/* Inventar: Kachelleiste mit den Kampfwerten, darunter zwei Spalten. */
+#panels .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 6px;
+}
+#panels .tile {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border: 1px solid #3a4858;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+}
+#panels .tile strong {
+  font-size: 20px;
+  color: #ffd98a;
+  font-variant-numeric: tabular-nums;
+}
+#panels .inventory {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0 22px;
+  align-items: start;
+}
+@media (max-width: 700px) {
+  #panels .inventory {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+#panels h4 {
+  margin: 8px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e0b56a;
+}
+#panels .stat {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #3a4a60;
+  font-size: 12px;
+}
+#panels .better,
+#panels .worse,
+#panels .same {
+  font-size: 12px;
+  font-weight: 700;
+}
+#panels .better {
+  color: #7fe0a0;
+}
+#panels .worse {
+  color: #ff9a90;
+}
+#panels .same {
+  color: #a9b6c6;
+}
+#panels .rarity-uncommon {
+  color: #a8e6a1;
+}
+#panels .rarity-rare {
+  color: #8fc4ff;
+}
+
+/* Schadenszahlen über den Figuren. */
+.damage-number {
+  position: absolute;
+}
+.damage-number span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: 22px;
+  text-shadow:
+    0 0 3px #000,
+    0 2px 3px #000;
+  animation: damage-rise 0.9s ease-out forwards;
+}
+.damage-number .heavy {
+  font-size: 30px;
+  color: #ffb020;
+}
+.damage-number .hurt {
+  color: #ff6a5a;
+}
+.damage-number .block {
+  font-size: 16px;
+  color: #bfe2ff;
+}
+@keyframes damage-rise {
+  0% {
+    margin-top: 0;
+    opacity: 1;
+    scale: 1.35;
+  }
+  25% {
+    scale: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    margin-top: -46px;
+    opacity: 0;
   }
 }

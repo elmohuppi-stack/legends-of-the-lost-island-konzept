@@ -67,6 +67,9 @@ export const MOVES = {
   },
 };
 
+/** Faktor der drei leichten Schläge einer Folge auf den Waffenschaden. */
+export const COMBO_MULT = [0.8, 0.9, 1.4];
+
 /** So kurz vor dem Treffer gedrückt wird aus dem Block eine Parade. */
 export const PARRY_WINDOW = 0.25;
 /** Schadensminderung beim Blocken ohne Schild. */

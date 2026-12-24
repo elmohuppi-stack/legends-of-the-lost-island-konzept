@@ -4,7 +4,8 @@ import { stepVertical } from './GroundContact.js';
 import { Stats } from './Stats.js';
 import { Outfit } from './Outfit.js';
 import { pushOutOfColliders } from '../combat/Geometry.js';
-import { MOVES, PARRY_WINDOW, WEAPON_BLOCK, dodgeKind } from '../combat/Moves.js';
+import { COMBO_MULT, MOVES, PARRY_WINDOW, dodgeKind } from '../combat/Moves.js';
+import { armorReduction, blockReduction } from '../gameplay/ItemStats.js';
 import { HALF_SIZE } from '../world/Terrain.js';
 
 export const PLAYER_RADIUS = 0.35;
@@ -44,12 +45,8 @@ export const ARROW_SPEED = 26;
 export const ARROW_LOFT = 4;
 export const LIGHT_DURATION = 0.45;
 export const LIGHT_HIT = [0.14, 0.3];
-/** Schadensfaktor je Combo-Stufe (Grundschaden der Waffe mal Faktor). */
-export const COMBO_MULT = [0.8, 0.9, 1.4];
 export const SWORD_RANGE = 1.9;
 export const SWORD_ARC = 110;
-const ARMOR_PER_POINT = 0.04;
-const MAX_ARMOR_REDUCTION = 0.4;
 
 /**
  * @typedef {object} PlayerContext
@@ -555,8 +552,7 @@ export class Player {
   takeDamage(amount, from, { blockable = true } = {}) {
     if (this.stats.isDead || this.invulnerable) return { hit: false, blocked: false, damage: 0 };
 
-    const armorRed = Math.min(MAX_ARMOR_REDUCTION, this.loadout.armor * ARMOR_PER_POINT);
-    let dmg = amount * (1 - armorRed);
+    let dmg = amount * (1 - armorReduction(this.loadout.armor));
     let blocked = false;
     if (blockable && this.state === 'block') {
       const toAttacker = { x: from.x - this.x, z: from.z - this.z };
@@ -571,8 +567,8 @@ export class Player {
         return { hit: true, blocked: true, damage: 0, parried: true };
       }
       if (frontal && this.stats.spendStamina(BLOCK_HIT_COST)) {
-        const value = this.loadout.hasShield ? this.loadout.blockValue : WEAPON_BLOCK;
-        const reduction = Math.min(0.9, value + this.loadout.blockBonus);
+        const shield = this.loadout.hasShield ? this.loadout.blockValue : null;
+        const reduction = blockReduction(shield, this.loadout.blockBonus);
         this.blockRecoil = BLOCK_RECOIL;
         dmg *= 1 - reduction;
         blocked = true;

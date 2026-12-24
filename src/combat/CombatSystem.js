@@ -50,12 +50,15 @@ export class CombatSystem {
     if (!enemy.alive) return null;
     const unaware = !enemy.aware;
     const result = enemy.takeDamage(damage, from, { blockable: !unblockable });
-    if (result.evaded) return result;
     const at = { x: enemy.x, y: enemy.y + 1, z: enemy.z };
+    if (result.evaded) {
+      this.bus.emit('combat:evaded', { at });
+      return result;
+    }
     if (result.blocked) {
       this.effects.burst(at, '#cfd8e3', 8);
       this.game.hitStop(0.04);
-      this.bus.emit('combat:blocked', { target: enemy.id });
+      this.bus.emit('combat:blocked', { target: enemy.id, at });
       return result;
     }
     this.effects.burst(at, heavy ? '#ffb020' : '#fff1c1', heavy ? 18 : 10);
@@ -66,6 +69,7 @@ export class CombatSystem {
       kill: result.killed,
       damage: result.damage,
       target: enemy.id,
+      at,
     });
     // Schwere Angreifer lassen sich nicht aus ihrem Ausholen treten.
     if (stagger && !(enemy.config.telegraph && enemy.state === 'attack')) enemy.stagger(stagger);
@@ -125,6 +129,7 @@ export class CombatSystem {
       this.enemyHitIds.set(enemy.id, enemy.attackId);
       const result = player.takeDamage(ehb.damage, enemy.position);
       if (result.parried) {
+        this.bus.emit('combat:parried');
         enemy.stagger(PARRY_STAGGER);
         this.effects.addShake(0.35);
         this.game.hitStop(0.12);
