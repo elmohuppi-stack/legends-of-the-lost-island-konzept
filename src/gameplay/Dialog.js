@@ -3,17 +3,30 @@ import { evaluate, applyEffects } from './Conditions.js';
 /**
  * Dialoglauf mit einem NPC. Zeigt nur Antworten, deren Bedingung erfüllt ist.
  * Die Oberfläche bekommt Text und Antworten und schickt die gewählte Nummer zurück.
+ * Hat ein Knoten eine Kurzfassung (`again`), kommt der lange Text nur beim ersten Mal.
  */
 export class DialogRunner {
   /**
    * @param {{ start: string, nodes: Record<string, any> }} dialog
    * @param {object} state GameState
+   * @param {string} npcId
    */
-  constructor(dialog, state) {
+  constructor(dialog, state, npcId) {
     this.dialog = dialog;
     this.state = state;
-    this.node = dialog.start;
+    this.npcId = npcId;
     this.done = false;
+    this.enter(dialog.start);
+  }
+
+  /** Knoten betreten: Fassung wählen und merken, dass der Spieler ihn gehört hat. */
+  enter(name) {
+    const node = this.dialog.nodes[name];
+    if (!node) throw new Error(`Knoten fehlt: ${name}`);
+    const key = `${this.npcId}/${name}`;
+    this.node = name;
+    this.text = node.again && this.state.heard.has(key) ? node.again : node.text;
+    if (node.again) this.state.heard.add(key);
   }
 
   /** Aktueller Knoten mit gefilterten Antworten. */
@@ -22,7 +35,7 @@ export class DialogRunner {
     const choices = (node.choices ?? [])
       .map((choice, index) => ({ index, text: choice.text, choice }))
       .filter((c) => !c.choice.if || evaluate(c.choice.if, this.state.ctx()));
-    return { text: node.text, choices: choices.map(({ index, text }) => ({ index, text })) };
+    return { text: this.text, choices: choices.map(({ index, text }) => ({ index, text })) };
   }
 
   /**
@@ -38,10 +51,8 @@ export class DialogRunner {
     if (!choice.next || choice.next === 'end') {
       this.done = true;
     } else {
-      this.node = choice.next;
-      if (!this.dialog.nodes[this.node]) throw new Error(`Knoten fehlt: ${this.node}`);
-      const nextNode = this.dialog.nodes[this.node];
-      if (!nextNode.choices?.length) this.done = true;
+      this.enter(choice.next);
+      if (!this.dialog.nodes[this.node].choices?.length) this.done = true;
     }
     return { actions, done: this.done };
   }

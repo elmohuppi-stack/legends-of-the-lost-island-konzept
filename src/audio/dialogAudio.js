@@ -25,7 +25,8 @@ export function speechKey(config, npcId, text) {
 /**
  * Alle Zeilen, die das Gesprächsfenster zeigen kann: der Startknoten und jeder Knoten mit
  * Antworten, zu dem eine Antwort führt. `end` und Knoten ohne Antworten schließen das Fenster
- * sofort (siehe `DialogRunner.choose`) und werden deshalb nicht vertont.
+ * sofort (siehe `DialogRunner.choose`) und werden deshalb nicht vertont. Hat ein Knoten eine
+ * Kurzfassung (`again`), ist sie eine eigene Zeile.
  * @param {Record<string, { start: string, nodes: Record<string, any> }>} dialogs
  * @returns {{ npcId: string, node: string, text: string }[]}
  */
@@ -37,6 +38,9 @@ export function spokenLines(dialogs) {
         if (next && next !== 'end' && nodes[next]?.choices?.length) shown.add(next);
       }
     }
-    return [...shown].map((node) => ({ npcId, node, text: nodes[node].text }));
+    return [...shown].flatMap((node) => {
+      const { text, again } = nodes[node];
+      return [text, again].filter(Boolean).map((line) => ({ npcId, node, text: line }));
+    });
   });
 }

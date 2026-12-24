@@ -19,7 +19,7 @@ describe('Vertonung', () => {
 
   it('spricht nur Knoten, die das Gesprächsfenster zeigt', () => {
     const nodes = spokenLines(dialogs).filter((l) => l.npcId === 'merchant');
-    expect(nodes.map((l) => l.node)).toEqual(['root']);
+    expect(nodes.map((l) => l.node)).toEqual(['root', 'root']); // lang und kurz
   });
 
   it('hat zu jeder Zeile eine Audiodatei und keine veralteten (sonst: npm run vertonen)', () => {

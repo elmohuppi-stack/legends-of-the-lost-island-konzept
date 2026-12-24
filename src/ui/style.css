@@ -435,3 +435,46 @@ body {
   width: 180px;
   vertical-align: middle;
 }
+
+/* Rückmeldung beim Speichern: Knopf springt, Zeile leuchtet kurz auf. */
+#panels button.save {
+  min-width: 10.5em;
+}
+#panels button.save.saved,
+#panels button.save.saved:hover {
+  background: #2f7d4a;
+  border-color: #7fe0a0;
+  animation: save-pop 0.45s ease-out;
+}
+#panels button.save.save-failed {
+  background: #8a2f2a;
+  border-color: #ff9a90;
+}
+#panels li.saved {
+  animation: save-flash 1.4s ease-out;
+}
+@keyframes save-pop {
+  0% {
+    transform: scale(0.9);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes save-flash {
+  from {
+    background: rgba(127, 224, 160, 0.45);
+  }
+  to {
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #panels button.save.saved,
+  #panels li.saved {
+    animation: none;
+  }
+}
