@@ -64,19 +64,28 @@ npm run build
 npm test
 ```
 
-### Geplante Steuerung
+### Steuerung
 
-| Aktion                      | Taste                             |
-| --------------------------- | --------------------------------- |
-| Bewegen                     | W A S D                           |
-| Kamera                      | Maus                              |
-| Leichter / schwerer Angriff | Linke Maustaste (tippen / halten) |
-| Blocken                     | Rechte Maustaste                  |
-| Ausweichen                  | Leertaste                         |
-| Spezialfähigkeit            | Q                                 |
-| Interagieren                | E                                 |
-| Waffen wechseln             | 1–4                               |
-| Inventar / Karte / Quests   | I / M / J                         |
+| Aktion                         | Taste                                |
+| ------------------------------ | ------------------------------------ |
+| Bewegen                        | W A S D                              |
+| Kamera                         | Maus (nach Klick ins Spiel)          |
+| Sprinten                       | Umschalt                             |
+| Schleichen                     | C halten                             |
+| Springen                       | Leertaste                            |
+| Ausweichen                     | Leertaste, wenn ein Gegner nah ist   |
+| Nahkampf / Bogen wählen        | 1 / 2                                |
+| Leichter / schwerer Angriff    | Linke Maustaste (tippen / halten)    |
+| Bogen spannen und schießen     | Linke Maustaste (halten / loslassen) |
+| Blocken (mit Schild)           | Rechte Maustaste halten              |
+| Interagieren                   | E                                    |
+| Antworten im Gespräch          | 1 – 9                                |
+| Inventar / Aufgaben / Karte    | I / J / M                            |
+| Menü öffnen, Fenster schließen | Esc                                  |
+| Tastenhilfe ein / aus          | H                                    |
+| Debug-Panel                    | F1                                   |
+
+Inventar, Aufgaben, Karte, Spielstände, Aussehen, Einstellungen und die Tastenübersicht sind Reiter eines gemeinsamen Fensters. Die Welt steht still, solange es offen ist; die Einblendung mit H hält das Spiel nicht an.
 
 ## Projektstruktur (geplant)
 

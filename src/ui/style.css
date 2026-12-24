@@ -127,9 +127,72 @@ body {
   transform: translateX(-50%);
   font-size: 13px;
   opacity: 0.75;
-  width: 92vw;
-  text-align: center;
-  white-space: normal;
+  white-space: nowrap;
+}
+
+/* Tastenhilfe: Einblendung oben rechts, das Spiel läuft dahinter weiter. */
+#keyhelp {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - 76px);
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 10px 14px 12px;
+  border-radius: 8px;
+  background: rgba(12, 18, 26, 0.72);
+  color: #f3efe4;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+#keyhelp[hidden] {
+  display: none;
+}
+
+/* Niedriges Fenster: zwei Spalten, damit nichts abgeschnitten wird. */
+@media (max-height: 640px) {
+  #keyhelp {
+    width: min(700px, calc(100vw - 24px));
+    columns: 2;
+    column-gap: 18px;
+  }
+
+  #keyhelp .keys-section {
+    break-inside: avoid;
+  }
+}
+
+.keyhelp-title {
+  margin: 0;
+  text-align: right;
+}
+
+.keyhelp-title kbd,
+.keys-section dt {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-weight: 700;
+}
+
+.keys-section h3 {
+  margin: 8px 0 3px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e0b56a;
+}
+
+.keys-section dl {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 1px 10px;
+  margin: 0;
+}
+
+.keys-section dd {
+  margin: 0;
+  opacity: 0.9;
 }
 
 #fade {
@@ -145,7 +208,7 @@ body {
   opacity: 1;
 }
 
-/* Menü-Overlay (Dialog, Laden, Inventar, Aufgaben, Pause) */
+/* Menü-Overlay (Dialog, Laden und das Fenster mit den Tabs) */
 #panels {
   position: fixed;
   inset: 0;
@@ -170,7 +233,7 @@ body {
 }
 #panels canvas.map-canvas {
   display: block;
-  width: min(480px, 70vh, 80vw);
+  width: min(440px, 56vh, 80vw);
   height: auto;
   aspect-ratio: 1;
   margin: 0 auto 10px;
@@ -186,6 +249,74 @@ body {
   max-height: 86vh;
   overflow: auto;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+/* Feste Höhe, damit die Reiter beim Wechseln nicht springen. */
+#panels .box.window {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 94vw);
+  height: min(620px, 90vh);
+  max-height: none;
+  overflow: hidden;
+}
+#panels .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid #5a6b7f;
+}
+#panels .tabs button {
+  margin: 0;
+  padding: 6px 9px;
+  font-size: 14px;
+  background: transparent;
+  border-color: transparent;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  color: #a9b6c6;
+}
+#panels .tabs button[aria-selected='true'] {
+  background: #2c3c50;
+  border-color: #5a6b7f;
+  color: #ffd98a;
+}
+#panels .tabs kbd {
+  margin-left: 5px;
+  font:
+    11px ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  opacity: 0.6;
+}
+#panels .tab-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 2px 0;
+}
+#panels .tab-body > h3:first-of-type {
+  margin-top: 0;
+}
+#panels .footer {
+  margin: 10px 0 0;
+}
+#panels .keys-columns {
+  columns: 2 280px;
+  column-gap: 24px;
+  font-size: 13px;
+}
+#panels .keys-section {
+  break-inside: avoid;
+}
+#panels .keys-section h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #e0b56a;
+}
+#panels .keys-section dl {
+  margin-bottom: 12px;
 }
 #panels h2 {
   margin: 0 0 10px;

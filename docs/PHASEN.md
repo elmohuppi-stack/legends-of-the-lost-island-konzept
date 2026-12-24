@@ -86,7 +86,7 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 
 - [x] **Inventar** (Datenmodell + UI), Items aus JSON
 - [x] **Ausrüstung:** Slots → Sockets, sichtbar an der Figur (Helm, Rüstung, Schild, Waffe, Umhang). Im Spiel geprüft: Helm und Schwert
-- [x] **Charaktereditor** (Farben für Haut, Haare, Kleidung, Hose im Pausenmenü). Kopfform und Frisur fehlen noch
+- [x] **Charaktereditor** (Farben für Haut, Haare, Kleidung, Hose im Menüfenster, Reiter „Aussehen“). Kopfform und Frisur fehlen noch
 - [x] **Waffen:** Schwert und Bogen (Pfeile, Schussbahn mit Schwerkraft). Axt ist modelliert, im Spiel nicht geprüft. Schild und Blocken sind umgesetzt, im Spiel nicht geprüft
 - [x] **Drei Gegnertypen:** Goblin (flieht bei wenig Leben, alarmiert Kameraden), Skelettkrieger (blockt Schläge von vorn), Troll (schwer, telegrafiert mit rotem Ring). Im Spiel geprüft: Goblin und Skelett. Troll nur per Logik-Test
 - [x] **Wahrnehmung** (Sicht/Gehör, Schleichen halbiert die Sicht) und **Gruppenlogik** (höchstens zwei Angriffs-Token)
@@ -97,6 +97,7 @@ Inventar-UI, NPCs, Quests, Magie, Speichern.
 - [x] **WorldState-Flags** (Truhen, Gegner, Fundorte, Quest-Stände)
 - [x] **Speichern & Laden** (IndexedDB, Versionierung, Slots 1–3 und Autospeicher). Speichern und Laden im Spiel geprüft. Autospeicher nach 120 s ist eingebaut, aber nicht gemessen
 - [x] Pausenmenü (Esc), Einstellungen (Mausempfindlichkeit, Lautstärke, Aussehen). Grafikqualität fehlt noch
+- [x] Ein Menüfenster mit Reitern (Spielstände, Inventar, Aufgaben, Karte, Aussehen, Einstellungen, Tasten) und Tastenhilfe auf H
 - [x] Unit-Tests für Inventar, Quests, Skills, Dialog, Loot, Wahrnehmung, Angriffs-Token, Save, Aussehen (68 Tests)
 
 ### Inhalt (Testgebiet)
