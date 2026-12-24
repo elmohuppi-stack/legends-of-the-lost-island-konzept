@@ -81,7 +81,7 @@ Jede Figur (Spieler, NPC, humanoider Gegner) basiert auf **einem gemeinsamen Ske
 - **Blocken:** reduziert Schaden, kostet Ausdauer; **Parieren** bei perfektem Timing (kurzes Fenster) betäubt den Gegner.
 - **Ausweichen:** Rolle mit kurzen Unverwundbarkeits-Frames.
 - **Fernkampf:** Bogen mit Aufladen und Fadenkreuz; Pfeile als Projektile.
-- **Zielerfassung (Lock-on):** optional per Mittelklick oder Tab.
+- **Zielerfassung:** Die Figur richtet sich beim Schlagen, Blocken und Zielen selbst auf den aktuellen Gegner aus; die Kamera wählt ihn. Ein Lock-on der Kamera (Mittelklick oder Tab) bleibt optional.
 - **Trefferfeedback:** Hit-Stop (wenige Frames Pause), Kamerawackeln, Partikel, Sound, Schadenszahlen optional.
 
 **Technik:** Treffer über Hitboxen (Waffen-Sweep oder Sphere-Cast in einem Zeitfenster der Angriffsanimation) gegen Hurtboxes, nicht über Physik-Kollisionen.

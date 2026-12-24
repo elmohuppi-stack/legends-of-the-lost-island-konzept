@@ -163,5 +163,29 @@
     "rarity": "common",
     "stackable": true,
     "description": "Schwer klimpernd."
+  },
+  "schluessel_hoehle": {
+    "name": "Höhlenschlüssel",
+    "type": "quest",
+    "value": 0,
+    "rarity": "uncommon",
+    "stackable": true,
+    "description": "Passt zu einer Tür in der Tropfsteinhöhle."
+  },
+  "schluessel_gruft": {
+    "name": "Gruftschlüssel",
+    "type": "quest",
+    "value": 0,
+    "rarity": "uncommon",
+    "stackable": true,
+    "description": "Passt zu einer Tür in der Gruft."
+  },
+  "schluessel_turm": {
+    "name": "Turmschlüssel",
+    "type": "quest",
+    "value": 0,
+    "rarity": "uncommon",
+    "stackable": true,
+    "description": "Passt zu einer Tür in der Turmruine."
   }
 }

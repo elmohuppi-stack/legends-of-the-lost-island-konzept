@@ -36,5 +36,89 @@
       { "id": "eisenhelm", "chance": 1 },
       { "id": "heiltrank", "chance": 1, "count": [2, 2] }
     ]
+  },
+  "boss_hoehle": {
+    "gold": [60, 80],
+    "items": [
+      {
+        "id": "streitaxt",
+        "chance": 1
+      },
+      {
+        "id": "heiltrank",
+        "chance": 1
+      }
+    ]
+  },
+  "truhe_hoehle": {
+    "gold": [15, 25],
+    "items": [
+      {
+        "id": "heiltrank",
+        "chance": 1,
+        "count": [2, 2]
+      },
+      {
+        "id": "pfeil",
+        "chance": 1,
+        "count": [6, 10]
+      }
+    ]
+  },
+  "boss_gruft": {
+    "gold": [80, 110],
+    "items": [
+      {
+        "id": "wappenschild",
+        "chance": 1
+      },
+      {
+        "id": "heiltrank",
+        "chance": 1,
+        "count": [2, 2]
+      }
+    ]
+  },
+  "truhe_gruft": {
+    "gold": [20, 35],
+    "items": [
+      {
+        "id": "heiltrank",
+        "chance": 0.7
+      },
+      {
+        "id": "eisenerz",
+        "chance": 0.5,
+        "count": [1, 3]
+      }
+    ]
+  },
+  "boss_turm": {
+    "gold": [120, 150],
+    "items": [
+      {
+        "id": "umhang_des_waldes",
+        "chance": 1
+      },
+      {
+        "id": "eisenschwert",
+        "chance": 1
+      }
+    ]
+  },
+  "truhe_turm": {
+    "gold": [30, 45],
+    "items": [
+      {
+        "id": "heiltrank",
+        "chance": 1,
+        "count": [2, 2]
+      },
+      {
+        "id": "pfeil",
+        "chance": 1,
+        "count": [8, 12]
+      }
+    ]
   }
 }

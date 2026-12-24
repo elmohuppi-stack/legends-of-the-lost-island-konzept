@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isInArc, pushOutOfCircles } from '../src/combat/Geometry.js';
+import { isInArc, pushOutOfColliders, lineBlocked } from '../src/combat/Geometry.js';
 
 describe('isInArc', () => {
   const origin = { x: 0, z: 0 };
@@ -29,24 +29,51 @@ describe('isInArc', () => {
   });
 });
 
-describe('pushOutOfCircles', () => {
+describe('pushOutOfColliders', () => {
   it('lässt Punkte außerhalb unverändert', () => {
     const p = { x: 5, z: 5 };
-    const moved = pushOutOfCircles(p, 0.35, [{ x: 0, z: 0, r: 1 }]);
+    const moved = pushOutOfColliders(p, 0.35, [{ x: 0, z: 0, r: 1 }]);
     expect(moved).toBe(false);
     expect(p).toEqual({ x: 5, z: 5 });
   });
 
   it('schiebt Punkte aus einem Kreis heraus', () => {
     const p = { x: 0.5, z: 0 };
-    pushOutOfCircles(p, 0.35, [{ x: 0, z: 0, r: 1 }]);
+    pushOutOfColliders(p, 0.35, [{ x: 0, z: 0, r: 1 }]);
     expect(Math.hypot(p.x, p.z)).toBeCloseTo(1.35, 5);
     expect(p.z).toBeCloseTo(0, 5);
   });
 
   it('behandelt den Mittelpunkt ohne Division durch null', () => {
     const p = { x: 0, z: 0 };
-    pushOutOfCircles(p, 0.35, [{ x: 0, z: 0, r: 1 }]);
+    pushOutOfColliders(p, 0.35, [{ x: 0, z: 0, r: 1 }]);
     expect(Math.hypot(p.x, p.z)).toBeCloseTo(1.35, 5);
+  });
+});
+
+describe('Quader (Wände)', () => {
+  const wall = { x: 0, z: 0, hw: 2, hd: 1 };
+
+  it('schiebt an der nächsten Seite hinaus', () => {
+    const p = { x: 0.5, z: 0.8 };
+    expect(pushOutOfColliders(p, 0.35, [wall])).toBe(true);
+    expect(p).toEqual({ x: 0.5, z: 1.35 });
+  });
+
+  it('hält den Körperradius zur Wand ein', () => {
+    const p = { x: -2.1, z: 0 };
+    pushOutOfColliders(p, 0.35, [wall]);
+    expect(p.x).toBeCloseTo(-2.35);
+  });
+
+  it('lässt freie Punkte in Ruhe', () => {
+    const p = { x: 0, z: 2 };
+    expect(pushOutOfColliders(p, 0.35, [wall])).toBe(false);
+  });
+
+  it('verstellt die Sicht nur, wenn die Wand dazwischen liegt', () => {
+    expect(lineBlocked({ x: 0, z: -3 }, { x: 0, z: 3 }, [wall])).toBe(true);
+    expect(lineBlocked({ x: 3, z: -3 }, { x: 3, z: 3 }, [wall])).toBe(false);
+    expect(lineBlocked({ x: 0, z: -3 }, { x: 0, z: -1.5 }, [wall])).toBe(false);
   });
 });

@@ -1,0 +1,127 @@
+{
+  "legende": "# Wand · . Boden · E Ein-/Ausgang · * Fackel · ^ Falle · C Truhe · k Schlüssel · D verschlossene Tür · G Gittertor · L Hebel · g Goblin · s Skelett · o Troll · B Mini-Boss. Truhen, Schlüssel und Hebel werden in Lesereihenfolge (Zeile für Zeile) zugeordnet.",
+  "dungeons": [
+    {
+      "id": "hoehle",
+      "name": "Tropfsteinhöhle",
+      "enterLabel": "Höhle betreten",
+      "leaveLabel": "Höhle verlassen",
+      "entrance": { "x": -16, "z": -62, "kind": "cave" },
+      "theme": {
+        "sky": "#0d0b0a",
+        "floor": "#5b5048",
+        "wall": "#6e6259",
+        "hemi": 1.5,
+        "sun": 0,
+        "fogNear": 14,
+        "fogFar": 46
+      },
+      "keyItem": "schluessel_hoehle",
+      "traps": { "style": "spikes", "damage": 14, "period": 3.2, "active": 1.1 },
+      "boss": "goblinhaeuptling",
+      "chests": [{ "loot": "boss_hoehle", "afterBoss": true }, { "loot": "truhe_hoehle" }],
+      "levers": [{ "opens": [0] }],
+      "map": [
+        "###################",
+        "#####*.......*#####",
+        "#####....B....#####",
+        "#####.........#####",
+        "#####*...C...*#####",
+        "########DD#########",
+        "########..#########",
+        "#####*.......*#####",
+        "#*..#.........#..*#",
+        "#...G..g...g.....L#",
+        "#k..G............g#",
+        "#C..#.........#...#",
+        "#####*.......*#####",
+        "########^^#########",
+        "########..#########",
+        "########^^#########",
+        "######*....*#######",
+        "######......#######",
+        "######..E...#######",
+        "###################"
+      ]
+    },
+    {
+      "id": "gruft",
+      "name": "Gruft im Zauberwald",
+      "enterLabel": "Gruft betreten",
+      "leaveLabel": "Gruft verlassen",
+      "entrance": { "x": -52, "z": 46, "kind": "crypt" },
+      "theme": {
+        "sky": "#070a10",
+        "floor": "#3f4652",
+        "wall": "#515b6b",
+        "hemi": 1.4,
+        "sun": 0,
+        "fogNear": 14,
+        "fogFar": 46
+      },
+      "keyItem": "schluessel_gruft",
+      "traps": { "style": "flames", "damage": 18, "period": 3.6, "active": 1.3 },
+      "boss": "gruftwaechter",
+      "chests": [
+        { "loot": "boss_gruft", "afterBoss": true },
+        { "loot": "truhe_gruft" },
+        { "loot": "truhe_gruft" }
+      ],
+      "levers": [{ "opens": [0] }, { "opens": [0] }],
+      "map": [
+        "#####################",
+        "######*...B...*######",
+        "######.........######",
+        "######....C....######",
+        "#########GGG#########",
+        "#########...#########",
+        "#...##*.......*##...#",
+        "#.C.##.........##.C.#",
+        "#...^^..s...s..D..L.#",
+        "#L..^^.........D....#",
+        "#s..##.........##..s#",
+        "#.k.##*.......*##...#",
+        "#########^^^#########",
+        "#########...#########",
+        "########*...*########",
+        "########.....########",
+        "########..E..########",
+        "#####################"
+      ]
+    },
+    {
+      "id": "turm",
+      "name": "Turmruine",
+      "enterLabel": "Turmruine betreten",
+      "leaveLabel": "Turmruine verlassen",
+      "entrance": { "x": 36, "z": 48, "kind": "tower" },
+      "theme": {
+        "outdoor": true,
+        "floor": "#8b8270",
+        "wall": "#9b9484"
+      },
+      "keyItem": "schluessel_turm",
+      "traps": { "style": "spikes", "damage": 18, "period": 2.8, "active": 1.0 },
+      "boss": "turmhauptmann",
+      "chests": [{ "loot": "truhe_turm" }, { "loot": "boss_turm", "afterBoss": true }],
+      "levers": [{ "opens": [0] }],
+      "map": [
+        "#################",
+        "#*..k..#..C...L*#",
+        "#....o.#....s...#",
+        "#..###########..#",
+        "#..#*...B...*#^^#",
+        "#..#.........#..#",
+        "#..#....C....#^^#",
+        "#..#.........#..#",
+        "#GG#####DD####..#",
+        "#*.............*#",
+        "#.s.........s...#",
+        "######*...*######",
+        "######.....######",
+        "######..E..######",
+        "#################"
+      ]
+    }
+  ]
+}

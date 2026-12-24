@@ -2,15 +2,19 @@ import * as THREE from 'three';
 import { Game } from './engine/Game.js';
 import { Physics } from './engine/Physics.js';
 import { ThirdPersonCamera, MOUSE_SENSITIVITY } from './engine/ThirdPersonCamera.js';
-import { createEnvironment, applyLighting } from './world/Environment.js';
+import { createEnvironment, applyLighting, applyAmbience } from './world/Environment.js';
 import { DayCycle, lightingAt } from './world/DayCycle.js';
 import { regionAt, REGIONS, VILLAGE_CENTER, HARBOR_CENTER } from './world/Terrain.js';
 import { drawWorldMap } from './ui/WorldMap.js';
 import { Level } from './world/Level.js';
+import { Dungeon } from './dungeons/Dungeon.js';
+import { pullLever, unlockDoor, takeKey } from './dungeons/DungeonRules.js';
 import { loadCharacterModels } from './characters/CharacterModels.js';
 import { Player, ARROW_SPEED } from './characters/Player.js';
 import { CombatSystem } from './combat/CombatSystem.js';
-import { Arrows } from './combat/Arrows.js';
+import { Arrows, ARROW_GRAVITY } from './combat/Arrows.js';
+import { pickTarget, aimVelocity } from './combat/AutoAim.js';
+import { TargetMarker } from './combat/TargetMarker.js';
 import { Effects } from './effects/Effects.js';
 import { Sound } from './audio/Sound.js';
 import { Hud } from './ui/Hud.js';
@@ -33,10 +37,13 @@ import questData from './data/quests.json';
 import dialogData from './data/dialogs.json';
 import shopData from './data/shops.json';
 import worldData from './data/world.json';
+import dungeonData from './data/dungeons.json';
 
 const RESPAWN_DELAY = 2.5;
 const ENEMY_NEAR_RANGE = 6;
 const AUTOSAVE_INTERVAL = 120;
+/** Dauer der Abblendung beim Betreten und Verlassen eines Dungeons. */
+const TRAVEL_TIME = 0.6;
 const BUY_MARKUP = 1.5;
 const SELL_RATE = 0.5;
 const SLOT_IDS = ['slot-1', 'slot-2', 'slot-3', 'auto'];
@@ -92,10 +99,25 @@ async function boot() {
   const sound = new Sound(bus);
   sound.setVolume(settings.volume);
 
-  const level = new Level({ scene, physics, world: worldData, enemyData, state });
+  const dungeonDefs = dungeonData.dungeons;
+  const level = new Level({
+    scene,
+    physics,
+    world: worldData,
+    enemyData,
+    state,
+    dungeons: dungeonDefs,
+  });
+  // Aktueller Ort: die Insel oder ein Dungeon. Beide bieten dieselbe Schnittstelle.
+  let area = level;
+  const dungeons = new Map();
+  let travel = null;
   const player = new Player({ scene, input, bus, colors: resolveColors(state.appearance) });
   const arrows = new Arrows(scene);
   const effects = new Effects(scene);
+  const marker = new TargetMarker(scene);
+  /** Aktueller Gegner, auf den sich die Figur ausrichtet. */
+  let target = null;
   const hud = new Hud();
   const ui = new Ui();
   const keyHelp = document.getElementById('keyhelp');
@@ -160,6 +182,50 @@ async function boot() {
     return names;
   };
 
+  const inDungeon = () => area !== level;
+
+  const getDungeon = (id) => {
+    if (!dungeons.has(id)) {
+      const def = dungeonDefs.find((d) => d.id === id);
+      const dungeon = new Dungeon({ scene, def, enemyData, state });
+      dungeon.root.visible = false;
+      dungeons.set(id, dungeon);
+    }
+    return dungeons.get(id);
+  };
+
+  /** Ort wechseln und die Figur dort hinstellen, Blick in Laufrichtung. */
+  const moveTo = (next, to) => {
+    area.root.visible = false;
+    area = next;
+    area.root.visible = true;
+    arrows.clear();
+    combat.reset();
+    target = null;
+    player.teleport({ ...to, groundY: area.groundAt(to.x, to.z) });
+    tpCam.yaw = to.yaw + Math.PI;
+    tpCam.initialized = false;
+    currentRegion = null;
+  };
+
+  const enterDungeon = (id) => {
+    const dungeon = getDungeon(id);
+    dungeon.onPlayerRespawn();
+    moveTo(dungeon, dungeon.spawn);
+    toast(dungeon.name);
+  };
+
+  const leaveDungeon = () => {
+    const door = level.entrances.find((e) => e.id === area.id);
+    moveTo(level, door);
+  };
+
+  /** Kurz abblenden, dann wechseln. */
+  const startTravel = (go) => {
+    travel = { timer: TRAVEL_TIME, go };
+    hud.setFade(true);
+  };
+
   const onEnemyKilled = (enemy, { unaware, source }) => {
     state.registerKill(enemy.type);
     state.world.set(`defeated:${enemy.id}`, true);
@@ -167,6 +233,9 @@ async function boot() {
     if (level.campDefeated() && !state.world.get('goblin_camp_cleared')) {
       state.world.set('goblin_camp_cleared', true);
       messages.push('Das Goblin-Lager ist geschlagen.');
+    }
+    if (inDungeon() && enemy.id === area.layout.bossId) {
+      messages.push(`${enemy.name} ist besiegt. Das Siegel der Truhe ist gebrochen.`);
     }
     const names = grantLoot(enemy.config.loot);
     if (names.length) messages.push(`Beute: ${names.join(', ')}`);
@@ -178,8 +247,9 @@ async function boot() {
 
   const combat = new CombatSystem({
     player,
-    getEnemies: () => level.enemies,
-    crates: level.crates,
+    getEnemies: () => area.enemies,
+    // Kisten gibt es nur auf der Insel.
+    crates: { hitWithin: (...args) => (inDungeon() ? 0 : level.crates.hitWithin(...args)) },
     bus,
     game,
     effects,
@@ -203,23 +273,35 @@ async function boot() {
     inv.remove('pfeil', 1);
     const dx = -Math.sin(tpCam.yaw);
     const dz = -Math.cos(tpCam.yaw);
-    player.yaw = Math.atan2(dx, dz);
     const speed = ARROW_SPEED * (0.55 + 0.45 * power);
     const p = player.position;
     const damage = Math.max(
       1,
       Math.round(inv.rangedDamage() * state.skills.bowMult() * (0.5 + 0.5 * power)),
     );
-    arrows.shoot(
-      { x: p.x + dx * 0.6, y: p.y + 1.3, z: p.z + dz * 0.6 },
-      new THREE.Vector3(dx * speed, speed * 0.1, dz * speed),
-      damage,
-    );
+    // Mit Ziel fliegt der Pfeil zum Gegner, sonst geradeaus in Blickrichtung.
+    const aim = target?.alive ? target : null;
+    player.yaw = aim ? Math.atan2(aim.x - p.x, aim.z - p.z) : Math.atan2(dx, dz);
+    const origin = {
+      x: p.x + Math.sin(player.yaw) * 0.6,
+      y: p.y + 1.3,
+      z: p.z + Math.cos(player.yaw) * 0.6,
+    };
+    const velocity = aim
+      ? aimVelocity(origin, { x: aim.x, y: aim.y + 1, z: aim.z }, speed, ARROW_GRAVITY)
+      : { x: dx * speed, y: speed * 0.1, z: dz * speed };
+    arrows.shoot(origin, new THREE.Vector3(velocity.x, velocity.y, velocity.z), damage);
   });
 
   // --- Dialog, Handel, Truhen, Erz und Pilze -------------------------------
 
+  const sealed = (chest) => inDungeon() && chest.afterBoss && !area.bossDefeated;
+
   const openChest = (chest) => {
+    if (sealed(chest)) {
+      toast('Die Truhe ist versiegelt, solange der Wächter lebt.');
+      return;
+    }
     if (!chest.open()) return;
     bus.emit('chest:opened');
     state.world.set(`chest:${chest.id}`, true);
@@ -234,6 +316,33 @@ async function boot() {
     level.takePickup(pickup.id);
     toast(`${itemsData[pickup.item].name} aufgenommen`);
     state.refresh();
+  };
+
+  const collectKey = (key) => {
+    takeKey(key, state);
+    area.hideKey(key.id);
+    bus.emit('dungeon:key');
+    toast(`${itemsData[key.item].name} aufgenommen`);
+    state.refresh();
+  };
+
+  const useLever = (lever) => {
+    const { opened, missing } = pullLever(area.layout, lever, state.world);
+    area.setLever(lever.id);
+    opened.forEach((i) => area.openGate(i));
+    bus.emit(opened.length ? 'dungeon:door' : 'dungeon:lever');
+    if (opened.length) toast('Ein Gittertor öffnet sich.');
+    else if (missing) toast('Etwas klickt. Noch ein Hebel fehlt.');
+  };
+
+  const useDoor = (door) => {
+    if (!unlockDoor(door, area.def.keyItem, state)) {
+      toast('Verschlossen. Hier fehlt ein Schlüssel.');
+      return;
+    }
+    area.openDoor(door.id);
+    bus.emit('dungeon:door');
+    toast('Die Tür öffnet sich.');
   };
 
   const closeUi = () => {
@@ -361,7 +470,14 @@ async function boot() {
 
   const showMap = () => {
     ui.map();
+    // In einem Dungeon zeigt die Karte die Figur am Eingang.
+    const at = inDungeon() ? level.entrances.find((e) => e.id === area.id) : player;
     const places = [
+      ...level.entrances.map((e) => ({
+        x: e.x,
+        z: e.z,
+        label: dungeonDefs.find((d) => d.id === e.id).name,
+      })),
       { x: VILLAGE_CENTER.x, z: VILLAGE_CENTER.z, label: 'Dorf' },
       { x: HARBOR_CENTER.x, z: HARBOR_CENTER.z, label: 'Hafenstadt' },
       { x: worldData.camp.x, z: worldData.camp.z, label: 'Goblin-Lager' },
@@ -373,7 +489,7 @@ async function boot() {
     ];
     drawWorldMap(document.getElementById('map-canvas'), {
       exploration: state.exploration,
-      player: { x: player.x, z: player.z },
+      player: { x: at.x, z: at.z },
       places,
     });
   };
@@ -425,7 +541,8 @@ async function boot() {
 
   const saveTo = async (slot, quiet = false) => {
     try {
-      await writeSave(slot, buildSave(state, player, undefined, dayCycle.elapsed));
+      const areaId = inDungeon() ? area.id : null;
+      await writeSave(slot, buildSave(state, player, undefined, dayCycle.elapsed, areaId));
       if (!quiet) toast('Spielstand gespeichert');
     } catch (err) {
       console.warn('Speichern fehlgeschlagen', err);
@@ -491,7 +608,7 @@ async function boot() {
     const p = player.position;
     let best = null;
     let bestDist = Infinity;
-    for (const it of level.interactables()) {
+    for (const it of area.interactables()) {
       if (it.kind === 'chest' && it.ref.opened) continue;
       const d = Math.hypot(it.x - p.x, it.z - p.z);
       if (d <= it.reach && d < bestDist) {
@@ -503,15 +620,38 @@ async function boot() {
   };
 
   const promptFor = (it) => {
-    if (it.kind === 'npc') return `E  Mit ${it.ref.name} sprechen`;
-    if (it.kind === 'chest') return 'E  Truhe öffnen';
-    return `E  ${itemsData[it.ref.item].name} aufnehmen`;
+    switch (it.kind) {
+      case 'npc':
+        return `E  Mit ${it.ref.name} sprechen`;
+      case 'chest':
+        return sealed(it.ref) ? 'E  Versiegelte Truhe' : 'E  Truhe öffnen';
+      case 'entrance':
+        return `E  ${it.ref.label}`;
+      case 'exit':
+        return `E  ${it.ref.def.leaveLabel}`;
+      case 'lever':
+        return 'E  Hebel umlegen';
+      case 'door':
+        return state.inventory.count(area.def.keyItem)
+          ? 'E  Tür aufschließen'
+          : 'E  Verschlossene Tür';
+      default:
+        return `E  ${itemsData[it.ref.item].name} aufnehmen`;
+    }
   };
 
   const interact = (it) => {
-    if (it.kind === 'npc') openDialog(it.ref);
-    else if (it.kind === 'chest') openChest(it.ref);
-    else takePickup(it.ref);
+    const actions = {
+      npc: () => openDialog(it.ref),
+      chest: () => openChest(it.ref),
+      pickup: () => takePickup(it.ref),
+      entrance: () => startTravel(() => enterDungeon(it.id)),
+      exit: () => startTravel(leaveDungeon),
+      key: () => collectKey(it.ref),
+      lever: () => useLever(it.ref),
+      door: () => useDoor(it.ref),
+    };
+    actions[it.kind]();
   };
 
   /** Tasten für Menüs und Waffenwahl, auch wenn ein Menü offen ist. */
@@ -533,7 +673,7 @@ async function boot() {
     } else if (!ui.modal) {
       if (input.wasPressed('Digit1')) setRanged(false);
       if (input.wasPressed('Digit2')) setRanged(true);
-      if (input.wasPressed('KeyE')) {
+      if (input.wasPressed('KeyE') && !travel && !dead) {
         const it = nearest();
         if (it) interact(it);
       }
@@ -571,22 +711,28 @@ async function boot() {
 
   const respawn = () => {
     dead = false;
-    level.onPlayerRespawn();
+    area.onPlayerRespawn();
     combat.reset();
     arrows.clear();
-    player.respawn(level.spawn, state.skills.maxHp());
+    player.respawn(area.spawn, state.skills.maxHp());
+    if (inDungeon()) {
+      player.yaw = area.spawn.yaw;
+      tpCam.yaw = area.spawn.yaw + Math.PI;
+      tpCam.initialized = false;
+    }
     syncLoadout();
     hud.setFade(false);
-    toast('Du erwachst am Startpunkt');
+    toast(inDungeon() ? 'Du erwachst am Eingang' : 'Du erwachst am Startpunkt');
   };
 
   // Startzustand: gespeicherte Figur oder Startpunkt.
   if (savedPlayer) {
-    player.respawn(
-      { x: savedPlayer.x, z: savedPlayer.z, groundY: level.groundAt(savedPlayer.x, savedPlayer.z) },
-      state.skills.maxHp(),
-    );
+    if (dungeonDefs.some((d) => d.id === savedPlayer.area)) enterDungeon(savedPlayer.area);
+    // Stand aus einem Dungeon, den es nicht mehr gibt: zurück zum Start.
+    const at = savedPlayer.area && !inDungeon() ? level.spawn : savedPlayer;
+    player.respawn({ x: at.x, z: at.z, groundY: area.groundAt(at.x, at.z) }, state.skills.maxHp());
     player.yaw = savedPlayer.yaw;
+    tpCam.yaw = savedPlayer.yaw + Math.PI;
     player.stats.hp = Math.max(1, Math.min(savedPlayer.hp, player.stats.maxHp));
   } else {
     player.respawn(level.spawn, state.skills.maxHp());
@@ -600,19 +746,42 @@ async function boot() {
   game.addSystem({
     update(dt) {
       controls();
-      if (!ui.modal) {
+      if (travel && !ui.modal) {
+        travel.timer -= dt;
+        if (travel.timer <= 0) {
+          travel.go();
+          travel = null;
+          if (!dead) hud.setFade(false);
+        }
+      } else if (!ui.modal) {
         const p = player.position;
-        const enemyNear = level.enemies.some(
+        const enemyNear = area.enemies.some(
           (e) => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < ENEMY_NEAR_RANGE,
         );
+        target = pickTarget({
+          from: player.position,
+          look: { x: -Math.sin(tpCam.yaw), z: -Math.cos(tpCam.yaw) },
+          enemies: area.enemies,
+          colliders: area.colliders,
+          current: target,
+          ranged: player.loadout.ranged,
+        });
         player.update(dt, {
+          target,
           cameraYaw: tpCam.yaw,
           enemyNear,
-          colliders: level.colliders,
-          groundAt: level.groundAt,
-          isWater: level.isWater,
+          colliders: area.colliders,
+          groundAt: area.groundAt,
+          isWater: area.isWater,
         });
-        level.updateEnemies(dt, {
+        if (inDungeon()) {
+          const trap = area.update(dt, player.position);
+          if (trap) {
+            const result = player.takeDamage(trap.damage, trap, { blockable: false });
+            if (result.hit) effects.addShake(0.4);
+          }
+        }
+        area.updateEnemies(dt, {
           player: player.position,
           playerDead: player.stats.isDead,
           stealth: { sneaking: player.sneaking, noisy: player.noisy },
@@ -620,15 +789,15 @@ async function boot() {
         });
         combat.update(dt);
         arrows.update(dt, {
-          targets: () => level.enemies,
-          groundAt: level.groundAt,
-          colliders: level.colliders,
+          targets: () => area.enemies,
+          groundAt: area.groundAt,
+          colliders: area.colliders,
           onHit: (enemy, damage) =>
             combat.hitEnemy(enemy, damage, { source: 'arrow', from: player.position }),
         });
       }
-      for (const npc of level.npcs) npc.update(dt, player.position);
-      for (const chest of level.chests) chest.update(dt);
+      for (const npc of area.npcs) npc.update(dt, player.position);
+      for (const chest of area.chests) chest.update(dt);
     },
   });
 
@@ -643,22 +812,25 @@ async function boot() {
     update(dt) {
       tpCam.update(dt, {
         focus: player.position,
-        colliders: level.colliders,
-        groundAt: level.groundAt,
+        colliders: area.colliders,
+        groundAt: area.groundAt,
         shake: effects.shakeOffset,
         mouse: { dx: input.mouseDelta.x, dy: input.mouseDelta.y, locked: input.locked },
       });
       effects.update(dt);
+      marker.update(target?.alive && !dead ? target : null);
       hud.update(player.stats, state.inventory.gold);
       hud.tick(dt);
       // Die Zeit läuft nicht, solange ein Menü offen ist.
       if (!ui.modal) dayCycle.advance(dt);
-      applyLighting(env, scene, lightingAt(dayCycle.hour));
+      // Ruinen unter freiem Himmel folgen der Tageszeit, Höhlen nicht.
+      if (inDungeon() && !area.theme.outdoor) applyAmbience(env, scene, area.theme);
+      else applyLighting(env, scene, lightingAt(dayCycle.hour));
       hud.setClock(dayCycle.clockText());
       // Die Umgebung der Figur wird aufgedeckt (Nebel des Unentdeckten).
-      if (!dead) state.exploration.reveal(player.x, player.z);
+      if (!dead && !inDungeon()) state.exploration.reveal(player.x, player.z);
       // Beim Betreten einer Region kurz ihren Namen zeigen.
-      const region = regionAt(player.x, player.z);
+      const region = inDungeon() ? null : regionAt(player.x, player.z);
       if (region?.id !== currentRegion?.id) {
         currentRegion = region;
         if (region) hud.toast(region.name);
@@ -712,6 +884,8 @@ async function boot() {
   game.start();
   window.__game = game; // für Konsole und Tests
   window.__level = level;
+  window.__area = () => area;
+  window.__enterDungeon = enterDungeon;
   window.__player = player;
   window.__state = state;
   window.__sound = sound;

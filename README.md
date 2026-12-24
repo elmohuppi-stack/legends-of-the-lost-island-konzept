@@ -85,6 +85,10 @@ npm test
 | Tastenhilfe ein / aus          | H                                           |
 | Debug-Panel                    | F1                                          |
 
+**Ausrichtung im Kampf:** Beim Schlagen, Blocken und Bogenspannen dreht sich die Figur selbst zum aktuellen Gegner (Ring am Boden). Bei mehreren Gegnern hat der in Blickrichtung der Kamera Vorrang.
+
+**Dungeons:** Tropfsteinhöhle (Gipfel im Nordgebirge), Gruft (Zauberwald) und Turmruine (im Südosten), jeweils mit Fallen, Schlüssel, Hebeln, Truhen und einem Mini-Boss. Fallen lassen sich abwarten oder überspringen.
+
 Inventar, Aufgaben, Karte, Spielstände, Aussehen, Einstellungen und die Tastenübersicht sind Reiter eines gemeinsamen Fensters. Die Welt steht still, solange es offen ist; die Einblendung mit H hält das Spiel nicht an.
 
 ## Projektstruktur (geplant)

@@ -30,6 +30,9 @@ export class Sound {
       this.play(kill ? 'kill' : heavy ? 'heavyHit' : 'hit'),
     );
     bus.on('chest:opened', () => this.play('chest'));
+    bus.on('dungeon:key', () => this.play('key'));
+    bus.on('dungeon:lever', () => this.play('lever'));
+    bus.on('dungeon:door', () => this.play('door'));
   }
 
   /** @param {number} v 0..1 */
@@ -91,6 +94,15 @@ export class Sound {
         [523, 659, 784, 1046].forEach((f, i) =>
           this.#tone(t + i * 0.09, f, 0.14, 0.12, 'triangle'),
         );
+        break;
+      case 'key':
+        this.#tone(t, 990, 0.1, 0.1, 'triangle', 1480);
+        break;
+      case 'lever':
+        this.#tone(t, 140, 0.12, 0.2, 'square', 70);
+        break;
+      case 'door':
+        this.#sweep(t, 110, 45, 0.7, 0.14, 'sawtooth');
         break;
       case 'death':
         this.#sweep(t, 300, 60, 0.9, 0.16, 'sawtooth');
