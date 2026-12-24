@@ -8,6 +8,8 @@ import {
   HARBOR_CENTER,
 } from './Terrain.js';
 import { createProps } from './Props.js';
+import { Grass } from './Grass.js';
+import { Wildlife } from './Wildlife.js';
 import { Chest } from './Chest.js';
 import { Crates } from './Crates.js';
 import { Npc } from './Npc.js';
@@ -56,6 +58,7 @@ export class Level {
       ...dungeons.map((d) => ({ x: d.entrance.x, z: d.entrance.z, radius: 6 })),
       ...world.chests.map((c) => ({ x: c.x, z: c.z, radius: 3 })),
       ...world.pickups.map((p) => ({ x: p.x, z: p.z, radius: 2 })),
+      ...world.enemies.map((e) => ({ x: e.x, z: e.z, radius: 3 })),
     ];
     const props = createProps({ seed: 7, keepClear });
     this.root.add(props.group);
@@ -65,6 +68,11 @@ export class Level {
     this.colliders.push(...village.colliders);
     const harbor = buildVillage(this.root, HARBOR_CENTER, heightAt);
     this.colliders.push(...harbor.colliders);
+
+    // Wiese und Tierwelt: nur Optik, ohne Kollision.
+    this.grass = new Grass([...village.colliders, ...harbor.colliders]);
+    this.wildlife = new Wildlife([...village.chimneys, ...harbor.chimneys]);
+    this.root.add(this.grass.group, this.wildlife.group);
 
     // Unsichtbarer Boden für Rapier.
     physics.addBox(0, -0.5, 0, 60, 0.5, 60, false);
@@ -170,6 +178,16 @@ export class Level {
    */
   updateEnemies(dt, ctx) {
     this.group.update(dt, ctx);
+  }
+
+  /**
+   * Gras um die Figur nachführen und Tiere bewegen.
+   * @param {number} dt
+   * @param {{ focus: { x: number, z: number }, night: number }} ctx
+   */
+  updateNature(dt, ctx) {
+    this.grass.update(ctx.focus);
+    this.wildlife.update(dt, ctx);
   }
 
   /** Nach dem Tod des Spielers: lebende Gegner kehren zurück, besiegte bleiben besiegt. */

@@ -2,24 +2,27 @@ import * as THREE from 'three';
 
 /**
  * Stützpunkte des Tagesverlaufs. Zwischen den Stützpunkten wird linear interpoliert.
- * sun: Stärke des Sonnenlichts, hemi: Stärke des Himmelslichts, sky: Himmel- und Nebelfarbe.
+ * sun: Stärke des Sonnenlichts, hemi: Stärke des Himmelslichts,
+ * sky: Horizont- und Dunstfarbe, zenith: Farbe des Himmels über dem Kopf.
  */
 const KEYFRAMES = [
-  { h: 0, sky: '#0b1426', sun: 0, hemi: 0.25 },
-  { h: 5.5, sky: '#2a3556', sun: 0, hemi: 0.35 },
-  { h: 7, sky: '#f2b58a', sun: 1.4, hemi: 0.8 },
-  { h: 9, sky: '#9fd3e8', sun: 2.2, hemi: 1.1 },
-  { h: 16, sky: '#9fd3e8', sun: 2.2, hemi: 1.1 },
-  { h: 18, sky: '#f08a5d', sun: 1.2, hemi: 0.7 },
-  { h: 19.5, sky: '#2a3556', sun: 0, hemi: 0.3 },
-  { h: 24, sky: '#0b1426', sun: 0, hemi: 0.25 },
+  { h: 0, sky: '#121e36', zenith: '#050a18', sun: 0, hemi: 0.45 },
+  { h: 5.5, sky: '#3a466b', zenith: '#141f45', sun: 0, hemi: 0.5 },
+  { h: 7, sky: '#f6c39a', zenith: '#6c8fc4', sun: 1.4, hemi: 0.8 },
+  { h: 9, sky: '#c6e0ea', zenith: '#3f82cc', sun: 2.3, hemi: 1.05 },
+  { h: 16, sky: '#c6e0ea', zenith: '#3f82cc', sun: 2.3, hemi: 1.05 },
+  { h: 18, sky: '#f6a570', zenith: '#5a6fae', sun: 1.5, hemi: 0.95 },
+  { h: 19.5, sky: '#3a466b', zenith: '#141f45', sun: 0, hemi: 0.5 },
+  { h: 24, sky: '#121e36', zenith: '#050a18', sun: 0, hemi: 0.45 },
 ];
 
 /**
  * Beleuchtung zur Tageszeit (0 bis 24 Uhr). Reine Funktion, daher testbar.
  * Die Sonne geht bei +x auf (6 Uhr), steht mittags über der Insel (12 Uhr) und geht bei -x unter (18 Uhr).
  * @param {number} hour
- * @returns {{ sky: THREE.Color, sun: number, hemi: number, sunPosition: {x: number, y: number, z: number} }}
+ * night ist 0 am Tag und 1 in der Nacht, sunDir die Richtung zur sichtbaren Sonne.
+ * @returns {{ sky: THREE.Color, zenith: THREE.Color, sun: number, hemi: number, night: number,
+ *   sunPosition: {x: number, y: number, z: number}, sunDir: {x: number, y: number, z: number} }}
  */
 export function lightingAt(hour) {
   const h = ((hour % 24) + 24) % 24;
@@ -30,6 +33,7 @@ export function lightingAt(hour) {
   const t = THREE.MathUtils.clamp((h - a.h) / (b.h - a.h), 0, 1);
 
   const sky = new THREE.Color(a.sky).lerp(new THREE.Color(b.sky), t);
+  const zenith = new THREE.Color(a.zenith).lerp(new THREE.Color(b.zenith), t);
   const sun = THREE.MathUtils.lerp(a.sun, b.sun, t);
   const hemi = THREE.MathUtils.lerp(a.hemi, b.hemi, t);
 
@@ -39,7 +43,15 @@ export function lightingAt(hour) {
     y: 50 * Math.max(Math.sin(angle), 0.05),
     z: 20,
   };
-  return { sky, sun, hemi, sunPosition };
+  const elevation = Math.sin(angle);
+  const len = Math.hypot(40 * Math.cos(angle), 34 * elevation, 20);
+  const sunDir = {
+    x: (40 * Math.cos(angle)) / len,
+    y: (34 * elevation) / len,
+    z: 20 / len,
+  };
+  const night = 1 - THREE.MathUtils.smoothstep(elevation, -0.3, 0.15);
+  return { sky, zenith, sun, hemi, night, sunPosition, sunDir };
 }
 
 /**

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Game } from './engine/Game.js';
 import { Physics } from './engine/Physics.js';
 import { ThirdPersonCamera, MOUSE_SENSITIVITY } from './engine/ThirdPersonCamera.js';
-import { createEnvironment, applyLighting, applyAmbience } from './world/Environment.js';
+import { createEnvironment, applyLighting, applyAmbience, followSun } from './world/Environment.js';
+import { windTime } from './world/Wind.js';
 import { DayCycle, lightingAt } from './world/DayCycle.js';
 import { regionAt, REGIONS, VILLAGE_CENTER, HARBOR_CENTER } from './world/Terrain.js';
 import { drawWorldMap } from './ui/WorldMap.js';
@@ -838,8 +839,19 @@ async function boot() {
       // Die Zeit läuft nicht, solange ein Menü offen ist.
       if (!ui.modal) dayCycle.advance(dt);
       // Ruinen unter freiem Himmel folgen der Tageszeit, Höhlen nicht.
-      if (inDungeon() && !area.theme.outdoor) applyAmbience(env, scene, area.theme);
-      else applyLighting(env, scene, lightingAt(dayCycle.hour));
+      const lighting = lightingAt(dayCycle.hour);
+      const cave = inDungeon() && !area.theme.outdoor;
+      if (cave) applyAmbience(env, scene, area.theme);
+      else applyLighting(env, scene, lighting);
+      followSun(env, player.position, lighting.sunPosition);
+      windTime.value += dt;
+      env.sky.follow(camera, windTime.value);
+      if (!inDungeon()) level.updateNature(dt, { focus: player.position, night: lighting.night });
+      sound.ambient(dt, {
+        night: lighting.night,
+        indoors: cave,
+        coast: inDungeon() ? 0 : THREE.MathUtils.smoothstep(Math.hypot(player.x, player.z), 55, 90),
+      });
       hud.setClock(dayCycle.clockText());
       // Die Umgebung der Figur wird aufgedeckt (Nebel des Unentdeckten).
       if (!dead && !inDungeon()) state.exploration.reveal(player.x, player.z);
