@@ -1,8 +1,8 @@
 {
-  "name": "skyrim-runenweg",
+  "name": "ritter-wackelhelm",
   "version": "0.0.1",
   "private": true,
-  "description": "Arbeitstitel: Skyrim Runenweg – 3D-Fantasy-Abenteuer im Browser",
+  "description": "Ritter Wackelhelm – 3D-Fantasy-Abenteuer im Browser",
   "type": "module",
   "scripts": {
     "test": "vitest run",

@@ -1,6 +1,4 @@
-# Skyrim Runenweg
-
-_(Arbeitstitel)_
+# Ritter Wackelhelm
 
 Ein 3D-Fantasy-Abenteuer für den Browser: freie Erkundung, Dungeons, Kämpfe, Magie und Quests auf der Insel **Eldoria**, mit Figuren im Spielzeug-Look und einer Welt, die auf deine Entscheidungen reagiert.
 
